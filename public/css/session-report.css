@@ -104,9 +104,11 @@ body.report-open {
   flex-direction: column;
   gap: 4.5mm;
   box-sizing: border-box;
+  /* Fits on both A4 (210 x 297mm) and US Letter (215.9 x 279.4mm). A page
+     taller than the sheet pushes its footer onto a sheet of its own, which
+     is how a Letter printout ended up with a blank page after every page. */
   width: 210mm;
-  /* 1mm short of A4 so rounding never spills a blank third page. */
-  height: 296mm;
+  height: 279mm;
   padding: 12mm 13mm 16mm;
   overflow: hidden;
   background: #fff;
@@ -551,6 +553,170 @@ body.report-open {
   font-size: 7pt;
 }
 
+/* ---------- Question appendix ---------- */
+
+.report-qa-intro {
+  flex: none;
+}
+
+.report-qa-list {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 3mm;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0;
+  list-style: none;
+}
+
+.report-qa-section {
+  flex: none;
+  margin-top: 1mm;
+  padding-bottom: 1mm;
+  border-bottom: 0.3mm solid var(--report-line);
+  color: var(--report-brand);
+  font-size: 8pt;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.report-qa-item {
+  display: grid;
+  flex: none;
+  grid-template-columns: 15mm minmax(0, 1fr);
+  column-gap: 3mm;
+  align-items: start;
+}
+
+.report-qa-label {
+  justify-self: start;
+  padding: 0.3mm 2mm;
+  border-radius: 5mm;
+  background: #ede9fe;
+  color: #5b21b6;
+  font-size: 7.5pt;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.report-qa-label-ungraded {
+  background: #f1f5f9;
+  color: #64748b;
+  font-size: 6.5pt;
+}
+
+.report-qa-note {
+  grid-column: 2;
+  margin-bottom: 1mm !important;
+  color: #991b1b;
+  font-size: 7pt;
+  font-weight: 700;
+}
+
+.report-qa-body {
+  grid-column: 2;
+  min-width: 0;
+  font-size: 9pt;
+  overflow-wrap: anywhere;
+}
+
+.report-qa-plain {
+  white-space: pre-wrap;
+}
+
+.report-qa-body > * + * {
+  margin-top: 1.5mm;
+}
+
+.report-qa-body p,
+.report-qa-body ul,
+.report-qa-body ol,
+.report-qa-body blockquote {
+  margin-bottom: 0;
+}
+
+.report-qa-body ul,
+.report-qa-body ol {
+  padding-left: 5mm;
+}
+
+.report-qa-body h1,
+.report-qa-body h2,
+.report-qa-body h3,
+.report-qa-body h4 {
+  font-size: 9.5pt;
+}
+
+.report-qa-body blockquote {
+  margin-left: 0;
+  padding-left: 3mm;
+  border-left: 0.8mm solid var(--report-line);
+  color: var(--report-muted);
+}
+
+/* The app's code theme is dark; printed code stays black on light grey and
+   wraps instead of running off the page. */
+.report-qa-body pre {
+  margin: 1.5mm 0 0;
+  padding: 2mm 2.5mm;
+  border: 0.25mm solid var(--report-line);
+  border-radius: 1.5mm;
+  background: var(--report-soft) !important;
+  white-space: pre-wrap;
+}
+
+.report-qa-body code,
+.report-qa-body pre code,
+.report-qa-body .hljs,
+.report-qa-body .hljs * {
+  padding: 0;
+  background: transparent !important;
+  color: var(--report-ink) !important;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 7.5pt;
+  font-style: normal !important;
+  font-weight: 400 !important;
+}
+
+.report-qa-body :not(pre) > code {
+  padding: 0 0.8mm;
+  border-radius: 0.8mm;
+  background: #eef2f7 !important;
+}
+
+.report-qa-body img {
+  display: block;
+  max-width: 100%;
+  max-height: 60mm;
+  width: auto;
+  height: auto;
+  border-radius: 1.5mm;
+}
+
+.report-qa-body .markdown-table-scroll {
+  overflow: visible;
+  border: 0;
+  background: transparent;
+}
+
+.report-qa-body table {
+  width: auto;
+  max-width: 100%;
+  border-collapse: collapse;
+  font-size: 8pt;
+}
+
+.report-qa-body th,
+.report-qa-body td {
+  padding: 0.8mm 1.5mm;
+  border: 0.25mm solid var(--report-line);
+  background: #fff !important;
+  color: var(--report-ink) !important;
+  text-align: left;
+}
+
 @media (max-width: 840px) {
   .report-page {
     zoom: 0.75;
@@ -574,8 +740,9 @@ body.report-open {
 /* ---------- Print ---------- */
 
 @media print {
+  /* No fixed paper size: the report prints on the host's own A4 or Letter
+     paper, and the page box above fits either. */
   @page {
-    size: A4;
     margin: 0;
   }
 
@@ -602,11 +769,36 @@ body.report-open {
     padding: 0;
   }
 
+  /* The on-screen page is a fixed box, but the printed sheet's usable
+     height depends on the paper (A4 or Letter) and on browser margins
+     (Safari adds its own). A fixed box taller than the sheet spills its
+     bottom strip, footer included, onto a sheet of its own. In print the
+     page takes its content's height, so it can never be taller than the
+     sheet, and the footer follows the content. */
   .report-page {
     zoom: 1;
+    height: auto;
+    margin: 0 auto;
+    overflow: visible;
     box-shadow: none;
     break-after: page;
     page-break-after: always;
+  }
+
+  .report-footer {
+    position: static;
+    margin-top: 2mm;
+  }
+
+  .report-qa-list {
+    overflow: visible;
+  }
+
+  /* A question taller than a page is already marked as cut; clip it so it
+     cannot push a page onto a second sheet. */
+  .report-qa-shortened .report-qa-body {
+    max-height: 200mm;
+    overflow: hidden;
   }
 
   .report-page:last-child {

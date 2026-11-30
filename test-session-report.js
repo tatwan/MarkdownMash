@@ -244,6 +244,25 @@ const NOW = Date.parse('2026-10-02T12:00:00.000Z');
   assert.equal(report.questions.length, 20, 'the chart still shows every question');
 }
 
+// The question appendix is opt-in and lists every question in full.
+{
+  assert.equal(buildSessionReport(makeAnalytics()).questionList, null, 'off unless the host asks');
+  assert.equal(buildSessionReport(makeAnalytics(), { includeQuestions: 'yes' }).questionList, null);
+
+  const analytics = makeAnalytics();
+  const longText = `Read this first.\r\n\r\n\`\`\`js\nconst total = 1;\n\`\`\`\n\n${'word '.repeat(200)}`;
+  analytics.outline[2] = { ...analytics.outline[2], text: longText };
+  const { questionList, questionTable } = buildSessionReport(analytics, { includeQuestions: true });
+  assert.deepEqual(questionList.map(q => q.index), [0, 1, 2, 3], 'ungraded questions are included, in quiz order');
+  assert.deepEqual(questionList.map(q => q.label), ['Q1', null, 'Q2', 'Q3']);
+  assert.deepEqual(questionList.map(q => q.graded), [true, false, true, true]);
+  assert.deepEqual(questionList.map(q => q.sectionTitle), ['Module 1', 'Module 1', 'Module 2', 'Module 2']);
+  assert.equal(questionList[2].text, longText.replace(/\r\n/g, '\n').trim(), 'text is not shortened or flattened');
+  assert.ok(questionList[2].text.includes('```js\nconst total = 1;\n```'));
+  assert.ok(questionTable.rows[1].text.length <= 200, 'page 2 keeps its short form');
+  assert.ok(!('options' in questionList[0]), 'answer options are not listed');
+}
+
 // An empty room produces a report without NaN.
 {
   const analytics = makeAnalytics({ participants: [], questions: [] });

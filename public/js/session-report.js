@@ -39,6 +39,23 @@
     return String(value ?? '').replace(/\r\n?/g, '\n').trim().slice(0, NOTES_LIMIT);
   }
 
+  // Full question text for the optional appendix: every question, graded or
+  // not, in quiz order, with its Markdown kept so code and images survive.
+  function buildQuestionList(analytics) {
+    return questionOutline(analytics)
+      .filter(Boolean)
+      .map((q, position) => {
+        const graded = q.type !== 'ungraded';
+        return {
+          index: q.index,
+          label: graded ? `Q${q.gradedNumber ?? position + 1}` : null,
+          graded,
+          sectionTitle: q.sectionTitle ? cleanText(q.sectionTitle, TEXT_LIMIT) : null,
+          text: String(q.text ?? '').replace(/\r\n?/g, '\n').trim()
+        };
+      });
+  }
+
   function round(value) {
     return value === null ? null : Math.round(value);
   }
@@ -339,6 +356,7 @@
         totalScore,
         nameMode
       },
+      questionList: options.includeQuestions === true ? buildQuestionList(analytics || {}) : null,
       kpis,
       scoreBuckets,
       questions,

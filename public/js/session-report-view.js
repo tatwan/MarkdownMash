@@ -18,6 +18,8 @@
 
   let analytics = null;
   let returnFocusTo = null;
+  // Bumped on every render so a slow earlier render cannot re-enable printing.
+  let renderToken = 0;
   // Remember the host's choices per session while the tab stays open.
   const savedChoices = new Map();
 
@@ -188,13 +190,19 @@
 
   // ---------- Page pieces ----------
 
-  function footer(report, page) {
+  function footer(report, page, total) {
     const node = el('footer', 'report-footer');
     const left = el('span');
     left.textContent = report.meta.generatedAt
       ? `Generated ${formatDateTime(report.meta.generatedAt)} · Markdown Mash`
       : 'Markdown Mash';
-    node.append(left, el('span', null, `Page ${page} of 2`));
+    node.append(left, el('span', null, `Page ${page} of ${total}`));
+    return node;
+  }
+
+  function runningHead(report) {
+    const node = el('header', 'report-running-head');
+    node.append(el('strong', null, report.meta.title), el('span', null, formatDate(report.meta.startedAt)));
     return node;
   }
 
@@ -399,7 +407,114 @@
     return card;
   }
 
-  function renderReport(report) {
+  // ---------- Question appendix ----------
+
+  function questionBody(text) {
+    const body = el('div', 'report-qa-body');
+    // The host wrote this Markdown; it only reaches innerHTML through the
+    // shared sanitising helper. Without it, show the source as plain text.
+    if (window.MarkdownMashMarkdown) body.innerHTML = window.MarkdownMashMarkdown.block(text);
+    else {
+      body.classList.add('report-qa-plain');
+      body.textContent = text;
+    }
+    return body;
+  }
+
+  function questionItems(report) {
+    const items = [];
+    let section = null;
+    report.questionList.forEach(question => {
+      if (question.sectionTitle && question.sectionTitle !== section) {
+        items.push(el('li', 'report-qa-section', question.sectionTitle));
+      }
+      section = question.sectionTitle;
+      const item = el('li', 'report-qa-item');
+      item.appendChild(el('span', question.graded ? 'report-qa-label' : 'report-qa-label report-qa-label-ungraded',
+        question.label || 'Ungraded'));
+      item.appendChild(questionBody(question.text));
+      items.push(item);
+    });
+    return items;
+  }
+
+  // Pagination measures real heights, so images must have their size first.
+  // A broken or slow image must not hold up the preview.
+  function imagesSettled(nodes, timeoutMs) {
+    const pending = nodes.flatMap(node => [...node.querySelectorAll('img')]).filter(img => !img.complete);
+    if (pending.length === 0) return Promise.resolve();
+    const loads = pending.map(img => new Promise(resolve => {
+      img.addEventListener('load', resolve, { once: true });
+      img.addEventListener('error', resolve, { once: true });
+    }));
+    return Promise.race([Promise.all(loads), new Promise(resolve => setTimeout(resolve, timeoutMs))]);
+  }
+
+  function questionPage(report, first) {
+    const page = el('article', 'report-page report-page-questions');
+    page.appendChild(runningHead(report));
+    if (first) {
+      const intro = el('div', 'report-qa-intro');
+      intro.append(
+        el('h2', 'report-h2', 'Questions'),
+        el('p', 'report-caption', 'Every question as it was asked, in order. Answer options are not shown.')
+      );
+      page.appendChild(intro);
+    }
+    const list = el('ol', 'report-qa-list');
+    page.appendChild(list);
+    return { page, list };
+  }
+
+  function overflows(list) {
+    return list.scrollHeight > list.clientHeight + 1;
+  }
+
+  // Fills fixed-height pages one item at a time. The pages are already in the
+  // visible preview, so each check uses the same layout the print will use.
+  function paginateQuestions(report, container, token) {
+    const items = questionItems(report);
+    const created = [];
+    let current = null;
+    const startPage = () => {
+      current = questionPage(report, created.length === 0);
+      created.push(current.page);
+      container.appendChild(current.page);
+    };
+    startPage();
+    return imagesSettled(items, 4000).then(() => {
+      // The preview was closed or re-rendered while images were loading.
+      if (token !== renderToken) return created;
+      items.forEach(item => {
+        current.list.appendChild(item);
+        if (!overflows(current.list) || current.list.children.length === 1) {
+          if (current.list.children.length === 1 && overflows(current.list)) markShortened(item);
+          return;
+        }
+        item.remove();
+        // Carry a section heading over rather than leave it alone at the foot.
+        const carried = current.list.lastElementChild?.classList.contains('report-qa-section')
+          ? current.list.lastElementChild
+          : null;
+        if (carried) carried.remove();
+        startPage();
+        if (carried) current.list.appendChild(carried);
+        current.list.appendChild(item);
+        if (overflows(current.list)) markShortened(item);
+      });
+      return created;
+    });
+  }
+
+  // A single question taller than a page is cut at the page edge; say so
+  // rather than lose the end silently.
+  function markShortened(item) {
+    item.classList.add('report-qa-shortened');
+    // Placed above the text, because the bottom of the item is what gets cut.
+    item.insertBefore(el('p', 'report-qa-note', 'This question is longer than a page, so its end is cut off.'), item.lastChild);
+  }
+
+  function renderReport(report, token) {
     const pages = document.getElementById('report-pages');
     pages.replaceChildren();
 
@@ -419,18 +534,23 @@
     bottom.appendChild(performersBlock(report));
     if (report.meta.notes) bottom.appendChild(notesBlock(report));
     page1.appendChild(bottom);
-    page1.appendChild(footer(report, 1));
 
     const page2 = el('article', 'report-page');
-    const runningHead = el('header', 'report-running-head');
-    runningHead.append(el('strong', null, report.meta.title), el('span', null, formatDate(report.meta.startedAt)));
-    page2.appendChild(runningHead);
+    page2.appendChild(runningHead(report));
     if (report.sections.length > 0) page2.appendChild(sectionsBlock(report));
     page2.appendChild(questionsBlock(report));
     page2.appendChild(rankingBlock(report));
-    page2.appendChild(footer(report, 2));
 
     pages.append(page1, page2);
+    const extra = report.questionList && report.questionList.length > 0
+      ? paginateQuestions(report, pages, token)
+      : Promise.resolve([]);
+    // Footers go on last, once the total page count is known.
+    return extra.then(questionPages => {
+      if (token !== renderToken) return;
+      const all = [page1, page2, ...questionPages];
+      all.forEach((page, i) => page.appendChild(footer(report, i + 1, all.length)));
+    });
   }
 
   // ---------- Dialog, preview, print ----------
@@ -442,7 +562,8 @@
       preparedBy: document.getElementById('report-prepared-input').value,
       nameMode: document.getElementById('report-names-select').value,
       notes: document.getElementById('report-notes-input').value,
-      showGeneratedAt: document.getElementById('report-generated-input').checked
+      showGeneratedAt: document.getElementById('report-generated-input').checked,
+      includeQuestions: document.getElementById('report-questions-input').checked
     };
   }
 
@@ -453,6 +574,7 @@
     document.getElementById('report-names-select').value = choices.nameMode || 'full';
     document.getElementById('report-notes-input').value = choices.notes || '';
     document.getElementById('report-generated-input').checked = choices.showGeneratedAt !== false;
+    document.getElementById('report-questions-input').checked = choices.includeQuestions === true;
   }
 
   function showDialog() {
@@ -481,16 +603,25 @@
     const choices = readChoices();
     savedChoices.set(analytics.session.code, choices);
     const report = window.MarkdownMashSessionReport.buildSessionReport(analytics, choices);
-    renderReport(report);
     preview().dataset.fileTitle = `${report.meta.title} - ${formatDate(report.meta.startedAt)}`;
     hideDialog();
+    // Show the preview before rendering: question pages are split by
+    // measuring laid-out heights, which needs a visible container.
     preview().classList.remove('hidden');
     document.body.classList.add('report-open');
     preview().scrollTop = 0;
-    document.getElementById('report-print-btn').focus();
+    const printBtn = document.getElementById('report-print-btn');
+    printBtn.disabled = true;
+    const token = ++renderToken;
+    renderReport(report, token).finally(() => {
+      if (token !== renderToken) return;
+      printBtn.disabled = false;
+      printBtn.focus();
+    });
   }
 
   function closeAll() {
+    renderToken += 1;
     hideDialog();
     preview().classList.add('hidden');
     document.body.classList.remove('report-open');
