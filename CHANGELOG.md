@@ -2,6 +2,22 @@
 
 All notable changes to Markdown Mash are documented here.
 
+## [1.11.0] - 2026-12-01
+
+### Added
+
+- Finished quiz sessions can be exported as a two-page PDF report from Analytics. Hosts set a title, optional subtitle, prepared by and facilitator notes, choose whether participant names are shown in full, for the top three only or hidden, and whether to print the generated date. Page one summarises participants, average and median score, pass rate, completion and answer time, with a score distribution, correct answers per question by difficulty, takeaways and the top three. Page two shows results by section, a question table with the most-picked wrong answer, and the top ten ranking.
+- The PDF export can optionally include the questions. When this is selected, extra pages after the summary list every question's full text in quiz order, grouped by section, with code, tables and images kept and no answer options.
+
+### Changed
+
+- The default guest trial is now **Movie Night**, a three-question demo that introduces one question style at a time: an intro section, a plain-answer question, a photo question and a question with two short shared panels.
+
+### Notes
+
+- The PDF is created with the browser's print dialog (choose "Save as PDF") and fits A4 or Letter paper. Quizzes with more than twelve questions show the twelve hardest; the CSV export still holds every question.
+- No database migration, new dependency or build step is required.
+
 ## [1.10.1] - 2026-10-31
 
 ### Changed

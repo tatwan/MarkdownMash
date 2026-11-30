@@ -33,6 +33,7 @@ A lightweight, real-time quiz and survey application for classrooms and events. 
 - **Course Metadata & Grouping** - Assign course tags to sessions to easily organize and filter your Analytics dashboard.
 - **Test/Dry Runs** - Flag sessions as test runs to exclude them from your primary analytics, or permanently delete unwanted sessions.
 - **Exportable Data** - Export full session results and analytics to CSV for external grading or record-keeping.
+- **Shareable PDF Reports** - Turn a finished quiz session into a two-page report with headline numbers, charts, question difficulty and rankings, ready to send to people who were not in the room.
 - **PostgreSQL Persistence** - Session histories, answers, and analytics survive server restarts. 
 - **Frictionless Onboarding** - Zero setup for participants; students just enter their name and jump right in.
 - **Self-hosted & Free-Tier Friendly** - Easily deployable to services like Render and Supabase for free.
@@ -726,6 +727,7 @@ View detailed insights from completed quiz and survey sessions:
 - **Response Times**: Track how quickly participants answered
 - **Performance Rankings**: Leaderboard with scores and speed
 - **CSV Export**: Download session data for Excel/spreadsheet analysis
+- **PDF Report**: For quiz sessions, **Export PDF** opens a dialog for the title, subtitle, prepared by, notes, how names appear (all, top three, hidden), the generated date and whether to include the questions, then a preview. Choose **Save as PDF** in the browser's print dialog to get a two-page report on A4 or Letter paper. If you include the questions, extra pages list each question's full text in quiz order, without answer options
 
 Access via Admin Dashboard → Session History → View Analytics
 
