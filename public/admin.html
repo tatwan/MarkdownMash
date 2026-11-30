@@ -6,6 +6,7 @@
   <title>Host Dashboard - Markdown Mash</title>
   <link rel="stylesheet" href="/css/style.css">
   <link rel="stylesheet" href="/vendor/highlight.css">
+  <link rel="stylesheet" href="/css/session-report.css">
   <script defer src="/vendor/marked.js"></script>
   <script defer src="/vendor/dompurify.js"></script>
   <script defer src="/vendor/highlight.js"></script>
@@ -20,6 +21,8 @@
   <script defer src="/js/mash-parser.js"></script>
   <script defer src="/js/quiz-preview-parser.js"></script>
   <script defer src="/js/survey-preview-parser.js"></script>
+  <script defer src="/js/session-report.js"></script>
+  <script defer src="/js/session-report-view.js"></script>
   <script defer src="/js/admin.js"></script>
   <script defer src="/js/library.js"></script>
 </head>
@@ -540,6 +543,7 @@
             <button id="back-to-analytics-btn" class="btn btn-secondary"><svg class="btn-icon" aria-hidden="true"><use href="/assets/icons.svg#arrow-left"></use></svg>Sessions</button>
             <div><p class="section-eyebrow">Session report</p><h1 id="detail-quiz-title">Quiz Title</h1></div>
             <button id="export-csv-btn" class="btn btn-secondary"><svg class="btn-icon" aria-hidden="true"><use href="/assets/icons.svg#download"></use></svg>Export CSV</button>
+            <button id="export-pdf-btn" type="button" class="btn btn-primary hidden"><svg class="btn-icon" aria-hidden="true"><use href="/assets/icons.svg#chart"></use></svg>Export PDF</button>
           </div>
 
           <div class="stats-grid detail-stats-grid">
@@ -1034,6 +1038,65 @@
         <button id="confirm-modal-ok" type="button" class="btn btn-danger">Confirm</button>
       </div>
     </div>
+  </div>
+
+  <div id="report-export-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="report-export-title">
+    <div class="modal-content report-export-content">
+      <div class="modal-header">
+        <h2 id="report-export-title">Export PDF report</h2>
+        <button id="report-export-close" type="button" class="btn-close" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="report-export-form">
+          <div class="form-group">
+            <label for="report-title-input">Title</label>
+            <input type="text" id="report-title-input" maxlength="120" required>
+          </div>
+          <div class="form-group">
+            <label for="report-subtitle-input">Subtitle <span class="text-muted">(optional)</span></label>
+            <input type="text" id="report-subtitle-input" maxlength="160" placeholder="e.g. Warehouse team, Q4 refresher">
+          </div>
+          <div class="form-group">
+            <label for="report-prepared-input">Prepared by <span class="text-muted">(optional)</span></label>
+            <input type="text" id="report-prepared-input" maxlength="80">
+          </div>
+          <div class="form-group">
+            <label for="report-names-select">Participant names</label>
+            <select id="report-names-select">
+              <option value="full">Show all names</option>
+              <option value="top">Name the top 3 only</option>
+              <option value="hidden">Hide all names</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="report-notes-input">Facilitator notes <span class="text-muted">(optional)</span></label>
+            <textarea id="report-notes-input" rows="3" maxlength="400" placeholder="Shown on page 1, e.g. next steps for the team."></textarea>
+          </div>
+          <div class="form-group report-export-check">
+            <input type="checkbox" id="report-generated-input" checked>
+            <label for="report-generated-input">Show the date this report was generated</label>
+          </div>
+          <p class="text-muted report-export-hint">The session date, time and length are added from the saved session.</p>
+          <button type="submit" class="btn btn-primary btn-block">Preview report</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div id="report-preview" class="report-preview hidden" role="dialog" aria-modal="true" aria-labelledby="report-preview-title">
+    <div class="report-toolbar">
+      <div>
+        <p class="section-eyebrow">PDF report</p>
+        <h2 id="report-preview-title">Preview</h2>
+        <p class="text-muted">Choose “Save as PDF” as the destination in the print dialog.</p>
+      </div>
+      <div class="report-toolbar-actions">
+        <button id="report-edit-btn" type="button" class="btn btn-secondary">Edit details</button>
+        <button id="report-print-btn" type="button" class="btn btn-primary"><svg class="btn-icon" aria-hidden="true"><use href="/assets/icons.svg#download"></use></svg>Save as PDF</button>
+        <button id="report-close-btn" type="button" class="btn-close" aria-label="Close preview">&times;</button>
+      </div>
+    </div>
+    <div id="report-pages" class="report-pages"></div>
   </div>
 
 </body>

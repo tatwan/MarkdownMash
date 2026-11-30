@@ -1,0 +1,539 @@
+// Export dialog, preview and print layout for the session PDF report. The
+// numbers come from the pure MarkdownMashSessionReport model; this file only
+// builds DOM. Everything a host or participant wrote goes through textContent.
+// Wrapped so no top-level names join the shared admin script scope.
+(function attachSessionReportView() {
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const DIFFICULTY_LABELS = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
+  const COLORS = {
+    easy: '#16a34a',
+    medium: '#d97706',
+    hard: '#dc2626',
+    none: '#cbd5e1',
+    grid: '#e2e8f0',
+    axis: '#64748b',
+    ink: '#0f172a',
+    brand: '#7c5cff'
+  };
+
+  let analytics = null;
+  let returnFocusTo = null;
+  // Remember the host's choices per session while the tab stays open.
+  const savedChoices = new Map();
+
+  const modal = () => document.getElementById('report-export-modal');
+  const preview = () => document.getElementById('report-preview');
+
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function svg(tag, attrs = {}, text) {
+    const node = document.createElementNS(SVG_NS, tag);
+    Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, String(value)));
+    if (text !== undefined) node.textContent = String(text);
+    return node;
+  }
+
+  function formatDate(value) {
+    if (!value) return '—';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '—';
+    return new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'long', day: 'numeric' }).format(date);
+  }
+
+  function formatTime(value) {
+    if (!value) return null;
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return null;
+    return new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(date);
+  }
+
+  function formatDateTime(value) {
+    return `${formatDate(value)}, ${formatTime(value)}`;
+  }
+
+  function formatDuration(ms) {
+    if (ms === null || ms === undefined) return '—';
+    const minutes = Math.max(1, Math.round(ms / 60000));
+    if (minutes < 60) return `${minutes} min`;
+    const hours = Math.floor(minutes / 60);
+    const rest = minutes % 60;
+    return rest ? `${hours} h ${rest} min` : `${hours} h`;
+  }
+
+  function formatSeconds(ms) {
+    return ms === null || ms === undefined ? '—' : `${(ms / 1000).toFixed(1)}s`;
+  }
+
+  function formatPercent(value) {
+    return value === null || value === undefined ? '—' : `${value}%`;
+  }
+
+  // ---------- Charts ----------
+
+  function scoreChart(report) {
+    const width = 320;
+    const height = 168;
+    const left = 26;
+    const right = 8;
+    const top = 16;
+    const bottom = 30;
+    const plotW = width - left - right;
+    const plotH = height - top - bottom;
+    // An even axis maximum keeps the middle gridline on a whole number.
+    const highest = Math.max(1, ...report.scoreBuckets.map(b => b.count));
+    const max = highest === 1 ? 2 : highest + (highest % 2);
+    const pass = report.meta.passingPercent;
+    const chart = svg('svg', { viewBox: `0 0 ${width} ${height}`, class: 'report-chart', role: 'img' });
+    chart.appendChild(svg('title', {}, 'Number of participants in each score range'));
+
+    [0, 0.5, 1].forEach(fraction => {
+      const y = top + plotH - plotH * fraction;
+      chart.appendChild(svg('line', { x1: left, x2: width - right, y1: y, y2: y, stroke: COLORS.grid, 'stroke-width': 1 }));
+      chart.appendChild(svg('text', { x: left - 6, y: y + 3, 'text-anchor': 'end', class: 'report-chart-tick' }, Math.round(max * fraction)));
+    });
+
+    const slot = plotW / report.scoreBuckets.length;
+    report.scoreBuckets.forEach((bucket, i) => {
+      const barH = (bucket.count / max) * plotH;
+      const x = left + slot * i + slot * 0.14;
+      const barW = slot * 0.72;
+      let color = COLORS.medium;
+      if (bucket.from >= pass) color = COLORS.easy;
+      else if (bucket.to <= pass) color = COLORS.hard;
+      chart.appendChild(svg('rect', { x, y: top + plotH - barH, width: barW, height: Math.max(barH, 0.5), rx: 3, fill: color }));
+      if (bucket.count > 0) {
+        chart.appendChild(svg('text', { x: x + barW / 2, y: top + plotH - barH - 4, 'text-anchor': 'middle', class: 'report-chart-value' }, bucket.count));
+      }
+      chart.appendChild(svg('text', { x: x + barW / 2, y: height - bottom + 14, 'text-anchor': 'middle', class: 'report-chart-tick' }, bucket.label));
+    });
+
+    // Buckets are equal-width over 0–100%, so the pass mark maps linearly.
+    const passX = left + (plotW * Math.min(100, Math.max(0, pass))) / 100;
+    chart.appendChild(svg('line', {
+      x1: passX, x2: passX, y1: top - 6, y2: top + plotH,
+      stroke: COLORS.ink, 'stroke-width': 1.2, 'stroke-dasharray': '4 3'
+    }));
+    chart.appendChild(svg('text', {
+      x: passX, y: top - 8, 'text-anchor': passX > width - 50 ? 'end' : 'middle', class: 'report-chart-label'
+    }, `Pass mark ${pass}%`));
+    return chart;
+  }
+
+  function questionChart(report) {
+    const width = 320;
+    const height = 168;
+    const left = 30;
+    const right = 8;
+    const top = 16;
+    const bottom = 30;
+    const plotW = width - left - right;
+    const plotH = height - top - bottom;
+    const questions = report.questions;
+    const chart = svg('svg', { viewBox: `0 0 ${width} ${height}`, class: 'report-chart', role: 'img' });
+    chart.appendChild(svg('title', {}, 'Percentage of correct answers for each question'));
+
+    [0, 40, 70, 100].forEach(value => {
+      const y = top + plotH - (plotH * value) / 100;
+      const threshold = value === 40 || value === 70;
+      chart.appendChild(svg('line', {
+        x1: left, x2: width - right, y1: y, y2: y,
+        stroke: threshold ? '#94a3b8' : COLORS.grid,
+        'stroke-width': 1,
+        ...(threshold ? { 'stroke-dasharray': '3 3' } : {})
+      }));
+      chart.appendChild(svg('text', { x: left - 6, y: y + 3, 'text-anchor': 'end', class: 'report-chart-tick' }, `${value}%`));
+    });
+
+    if (questions.length === 0) return chart;
+
+    const slot = plotW / questions.length;
+    const barW = Math.min(26, slot * 0.7);
+    const labelEvery = Math.ceil(questions.length / 14);
+    questions.forEach((q, i) => {
+      const x = left + slot * i + (slot - barW) / 2;
+      const answered = q.answered > 0;
+      const barH = answered ? Math.max((plotH * q.correctPercent) / 100, 0.8) : 0.8;
+      chart.appendChild(svg('rect', {
+        x, y: top + plotH - barH, width: barW, height: barH, rx: Math.min(3, barW / 3),
+        fill: answered ? COLORS[q.difficulty] : COLORS.none
+      }));
+      if (questions.length <= 14 && answered) {
+        chart.appendChild(svg('text', {
+          x: x + barW / 2, y: top + plotH - barH - 4, 'text-anchor': 'middle', class: 'report-chart-value'
+        }, `${q.correctPercent}`));
+      }
+      if (i % labelEvery === 0) {
+        chart.appendChild(svg('text', { x: x + barW / 2, y: height - bottom + 14, 'text-anchor': 'middle', class: 'report-chart-tick' }, q.label));
+      }
+    });
+    return chart;
+  }
+
+  function legend(items) {
+    const list = el('ul', 'report-legend');
+    items.forEach(([color, label]) => {
+      const item = el('li');
+      const swatch = el('span', 'report-swatch');
+      swatch.style.background = color;
+      item.append(swatch, document.createTextNode(label));
+      list.appendChild(item);
+    });
+    return list;
+  }
+
+  // ---------- Page pieces ----------
+
+  function footer(report, page) {
+    const node = el('footer', 'report-footer');
+    const left = el('span');
+    left.textContent = report.meta.generatedAt
+      ? `Generated ${formatDateTime(report.meta.generatedAt)} · Markdown Mash`
+      : 'Markdown Mash';
+    node.append(left, el('span', null, `Page ${page} of 2`));
+    return node;
+  }
+
+  function header(report) {
+    const node = el('header', 'report-header');
+    node.appendChild(el('p', 'report-kicker', 'Session report'));
+    node.appendChild(el('h1', 'report-title', report.meta.title));
+    if (report.meta.subtitle) node.appendChild(el('p', 'report-subtitle', report.meta.subtitle));
+
+    const start = formatTime(report.meta.startedAt);
+    const end = formatTime(report.meta.endedAt);
+    const meta = [
+      ['Date', formatDate(report.meta.startedAt)],
+      ['Time', start && end ? `${start} – ${end}` : (start || '—')],
+      ['Length', formatDuration(report.meta.durationMs)],
+      ['Room', report.meta.code || '—']
+    ];
+    if (report.meta.courseName) meta.push(['Group', report.meta.courseName]);
+    if (report.meta.preparedBy) meta.push(['Prepared by', report.meta.preparedBy]);
+
+    const list = el('dl', 'report-meta');
+    meta.forEach(([label, value]) => {
+      const item = el('div');
+      item.append(el('dt', null, label), el('dd', null, value));
+      list.appendChild(item);
+    });
+    node.appendChild(list);
+    return node;
+  }
+
+  function kpiStrip(report) {
+    const { kpis, meta } = report;
+    const tiles = [
+      ['Participants', kpis.participants, kpis.participants === 1 ? 'person took part' : 'people took part'],
+      ['Average score', formatPercent(kpis.avgScorePercent), `Median ${formatPercent(kpis.medianScorePercent)}`],
+      ['Pass rate', formatPercent(kpis.passRatePercent), `${kpis.passedCount} of ${kpis.participants} at ${meta.passingPercent}%+`],
+      ['Completion', formatPercent(kpis.completionRatePercent),
+        kpis.ungradedQuestions > 0 ? 'answered every graded question' : 'answered every question'],
+      ['Answer time', formatSeconds(kpis.avgResponseMs), 'average per question'],
+      ['Questions', kpis.gradedQuestions, kpis.ungradedQuestions > 0 ? `+${kpis.ungradedQuestions} ungraded` : 'graded']
+    ];
+    const strip = el('section', 'report-kpis');
+    tiles.forEach(([label, value, note], index) => {
+      const tile = el('div', index === 1 ? 'report-kpi report-kpi-accent' : 'report-kpi');
+      tile.append(el('span', 'report-kpi-label', label), el('span', 'report-kpi-value', value), el('span', 'report-kpi-note', note));
+      strip.appendChild(tile);
+    });
+    return strip;
+  }
+
+  function chartCard(title, caption, chart, legendNode) {
+    const card = el('figure', 'report-card report-chart-card');
+    card.appendChild(el('h2', 'report-h2', title));
+    card.appendChild(el('p', 'report-caption', caption));
+    card.appendChild(chart);
+    if (legendNode) card.appendChild(legendNode);
+    return card;
+  }
+
+  function takeawaysBlock(report) {
+    const card = el('section', 'report-card report-takeaways');
+    card.appendChild(el('h2', 'report-h2', 'Key takeaways'));
+    if (report.takeaways.length === 0) {
+      card.appendChild(el('p', 'report-empty', 'No answers were recorded for this session.'));
+      return card;
+    }
+    const list = el('ul');
+    report.takeaways.forEach(text => list.appendChild(el('li', null, text)));
+    card.appendChild(list);
+    return card;
+  }
+
+  function performersBlock(report) {
+    const card = el('section', 'report-card report-performers');
+    card.appendChild(el('h2', 'report-h2', 'Top performers'));
+    if (report.topPerformers.length === 0) {
+      card.appendChild(el('p', 'report-empty', 'No participant results were recorded.'));
+      return card;
+    }
+    const list = el('ol', 'report-podium');
+    report.topPerformers.forEach(person => {
+      const item = el('li', `report-podium-item report-rank-${person.rank}`);
+      item.appendChild(el('span', 'report-podium-rank', person.rank));
+      const body = el('div', 'report-podium-body');
+      body.append(
+        el('strong', null, person.name),
+        el('span', null, `${person.scorePercent}% · ${person.correct}/${report.kpis.gradedQuestions} correct · ${formatSeconds(person.avgResponseMs)} avg`)
+      );
+      item.appendChild(body);
+      list.appendChild(item);
+    });
+    card.appendChild(list);
+    return card;
+  }
+
+  function notesBlock(report) {
+    const card = el('section', 'report-card report-notes');
+    card.appendChild(el('h2', 'report-h2', 'Facilitator notes'));
+    card.appendChild(el('p', 'report-notes-text', report.meta.notes));
+    return card;
+  }
+
+  function sectionsBlock(report) {
+    const card = el('section', 'report-card');
+    card.appendChild(el('h2', 'report-h2', 'Results by section'));
+    card.appendChild(el('p', 'report-caption', 'Share of correct answers across each section’s graded questions.'));
+    const list = el('ul', 'report-section-bars');
+    report.sections.forEach(section => {
+      const row = el('li');
+      const name = el('span', 'report-section-name', section.title);
+      const track = el('span', 'report-bar-track');
+      const fill = el('span', 'report-bar-fill');
+      const value = section.correctPercent ?? 0;
+      fill.style.width = `${value}%`;
+      fill.style.background = section.correctPercent === null
+        ? COLORS.none
+        : COLORS[value >= 70 ? 'easy' : value >= 40 ? 'medium' : 'hard'];
+      track.appendChild(fill);
+      const count = section.questionCount === 1 ? '1 question' : `${section.questionCount} questions`;
+      row.append(name, track, el('span', 'report-section-value', formatPercent(section.correctPercent)), el('span', 'report-section-count', count));
+      list.appendChild(row);
+    });
+    card.appendChild(list);
+    return card;
+  }
+
+  function table(headings, rows, className) {
+    const node = el('table', `report-table ${className || ''}`.trim());
+    const head = el('thead');
+    const headRow = el('tr');
+    headings.forEach(text => headRow.appendChild(el('th', null, text)));
+    head.appendChild(headRow);
+    const body = el('tbody');
+    rows.forEach(cells => {
+      const tr = el('tr');
+      cells.forEach(cell => {
+        const td = el('td');
+        if (cell instanceof Node) td.appendChild(cell);
+        else td.textContent = cell;
+        tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+    node.append(head, body);
+    return node;
+  }
+
+  function badge(difficulty) {
+    if (!difficulty) return el('span', 'report-badge report-badge-none', 'No answers');
+    return el('span', `report-badge report-badge-${difficulty}`, DIFFICULTY_LABELS[difficulty]);
+  }
+
+  function questionsBlock(report) {
+    const card = el('section', 'report-card');
+    card.appendChild(el('h2', 'report-h2', 'Question results'));
+    const { rows, mode, hiddenCount } = report.questionTable;
+    card.appendChild(el('p', 'report-caption', mode === 'hardest'
+      ? `The ${rows.length} hardest of ${report.questions.length} graded questions. ${hiddenCount} more are in the CSV export.`
+      : 'Every graded question, in the order it was asked. Easy is 70%+ correct, hard is under 40%.'));
+    const showSection = report.sections.length > 0;
+    const headings = ['#', 'Question', ...(showSection ? ['Section'] : []), 'Correct', 'Answers', 'Avg time', 'Difficulty', 'Top wrong answer'];
+    card.appendChild(table(headings, rows.map(q => {
+      const wrong = q.topWrong ? `${q.topWrong.option} (${q.topWrong.percent}%)` : '—';
+      return [
+        q.label,
+        el('span', 'report-clip', q.text),
+        ...(showSection ? [el('span', 'report-clip', q.sectionTitle || '—')] : []),
+        q.answered > 0 ? `${q.correctPercent}%` : '—',
+        `${q.answered}`,
+        formatSeconds(q.avgResponseMs),
+        badge(q.difficulty),
+        el('span', 'report-clip', wrong)
+      ];
+    }), showSection ? 'report-table-questions report-table-with-section' : 'report-table-questions'));
+    return card;
+  }
+
+  function rankingBlock(report) {
+    const card = el('section', 'report-card');
+    card.appendChild(el('h2', 'report-h2', 'Participant ranking'));
+    const { rows, hiddenCount } = report.ranking;
+    if (rows.length === 0) {
+      card.appendChild(el('p', 'report-empty', 'No participant results were recorded.'));
+      return card;
+    }
+    card.appendChild(el('p', 'report-caption', hiddenCount > 0
+      ? `Top ${rows.length} of ${rows.length + hiddenCount}. Ties are broken by average answer time. The full list is in the CSV export.`
+      : 'Ties are broken by average answer time.'));
+    card.appendChild(table(
+      ['Rank', 'Participant', 'Correct', 'Score', 'Result', 'Avg time', 'Streak'],
+      rows.map(p => [
+        `${p.rank}`,
+        el('span', 'report-clip', p.name),
+        `${p.correct} / ${report.kpis.gradedQuestions}`,
+        `${p.points} / ${report.meta.totalScore} (${p.scorePercent}%)`,
+        el('span', `report-badge ${p.passed ? 'report-badge-easy' : 'report-badge-hard'}`, p.passed ? 'Passed' : 'Below pass mark'),
+        formatSeconds(p.avgResponseMs),
+        `${p.bestStreak}`
+      ]),
+      'report-table-ranking'
+    ));
+    return card;
+  }
+
+  function renderReport(report) {
+    const pages = document.getElementById('report-pages');
+    pages.replaceChildren();
+
+    const page1 = el('article', 'report-page');
+    page1.appendChild(header(report));
+    page1.appendChild(kpiStrip(report));
+    const charts = el('div', 'report-grid-2');
+    charts.append(
+      chartCard('Score distribution', 'How many participants landed in each score range.', scoreChart(report),
+        legend([[COLORS.easy, 'At or above pass mark'], [COLORS.medium, 'Range contains pass mark'], [COLORS.hard, 'Below pass mark']])),
+      chartCard('Correct answers by question', 'Share of the room that answered each graded question correctly.', questionChart(report),
+        legend([[COLORS.easy, 'Easy 70%+'], [COLORS.medium, 'Medium 40–69%'], [COLORS.hard, 'Hard <40%']]))
+    );
+    page1.appendChild(charts);
+    page1.appendChild(takeawaysBlock(report));
+    const bottom = el('div', report.meta.notes ? 'report-grid-2' : 'report-grid-1');
+    bottom.appendChild(performersBlock(report));
+    if (report.meta.notes) bottom.appendChild(notesBlock(report));
+    page1.appendChild(bottom);
+    page1.appendChild(footer(report, 1));
+
+    const page2 = el('article', 'report-page');
+    const runningHead = el('header', 'report-running-head');
+    runningHead.append(el('strong', null, report.meta.title), el('span', null, formatDate(report.meta.startedAt)));
+    page2.appendChild(runningHead);
+    if (report.sections.length > 0) page2.appendChild(sectionsBlock(report));
+    page2.appendChild(questionsBlock(report));
+    page2.appendChild(rankingBlock(report));
+    page2.appendChild(footer(report, 2));
+
+    pages.append(page1, page2);
+  }
+
+  // ---------- Dialog, preview, print ----------
+
+  function readChoices() {
+    return {
+      title: document.getElementById('report-title-input').value,
+      subtitle: document.getElementById('report-subtitle-input').value,
+      preparedBy: document.getElementById('report-prepared-input').value,
+      nameMode: document.getElementById('report-names-select').value,
+      notes: document.getElementById('report-notes-input').value,
+      showGeneratedAt: document.getElementById('report-generated-input').checked
+    };
+  }
+
+  function fillChoices(choices) {
+    document.getElementById('report-title-input').value = choices.title || '';
+    document.getElementById('report-subtitle-input').value = choices.subtitle || '';
+    document.getElementById('report-prepared-input').value = choices.preparedBy || '';
+    document.getElementById('report-names-select').value = choices.nameMode || 'full';
+    document.getElementById('report-notes-input').value = choices.notes || '';
+    document.getElementById('report-generated-input').checked = choices.showGeneratedAt !== false;
+  }
+
+  function showDialog() {
+    modal().classList.remove('hidden');
+    document.getElementById('report-title-input').focus();
+  }
+
+  function hideDialog() {
+    modal().classList.add('hidden');
+  }
+
+  function open(data, defaults = {}) {
+    analytics = data;
+    returnFocusTo = document.activeElement;
+    const code = data && data.session ? data.session.code : '';
+    fillChoices(savedChoices.get(code) || {
+      title: data && data.session ? data.session.quizTitle : '',
+      preparedBy: defaults.preparedBy || '',
+      nameMode: 'full',
+      showGeneratedAt: true
+    });
+    showDialog();
+  }
+
+  function showPreview() {
+    const choices = readChoices();
+    savedChoices.set(analytics.session.code, choices);
+    const report = window.MarkdownMashSessionReport.buildSessionReport(analytics, choices);
+    renderReport(report);
+    preview().dataset.fileTitle = `${report.meta.title} - ${formatDate(report.meta.startedAt)}`;
+    hideDialog();
+    preview().classList.remove('hidden');
+    document.body.classList.add('report-open');
+    preview().scrollTop = 0;
+    document.getElementById('report-print-btn').focus();
+  }
+
+  function closeAll() {
+    hideDialog();
+    preview().classList.add('hidden');
+    document.body.classList.remove('report-open');
+    document.getElementById('report-pages').replaceChildren();
+    if (returnFocusTo && typeof returnFocusTo.focus === 'function') returnFocusTo.focus();
+    returnFocusTo = null;
+  }
+
+  function print() {
+    // Browsers use the document title as the suggested PDF file name.
+    const previousTitle = document.title;
+    document.title = preview().dataset.fileTitle || previousTitle;
+    const restore = () => {
+      document.title = previousTitle;
+      window.removeEventListener('afterprint', restore);
+    };
+    window.addEventListener('afterprint', restore);
+    window.print();
+  }
+
+  function init() {
+    if (!modal() || !preview()) return;
+    document.getElementById('report-export-form').addEventListener('submit', event => {
+      event.preventDefault();
+      if (!analytics) return;
+      showPreview();
+    });
+    document.getElementById('report-export-close').addEventListener('click', closeAll);
+    document.getElementById('report-close-btn').addEventListener('click', closeAll);
+    document.getElementById('report-edit-btn').addEventListener('click', () => {
+      preview().classList.add('hidden');
+      document.body.classList.remove('report-open');
+      showDialog();
+    });
+    document.getElementById('report-print-btn').addEventListener('click', print);
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') return;
+      if (!modal().classList.contains('hidden') || !preview().classList.contains('hidden')) closeAll();
+    });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+
+  window.MarkdownMashReportView = { open, close: closeAll };
+}());

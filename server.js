@@ -2652,6 +2652,7 @@ app.get('/api/admin/analytics/session/:code', authorizeAdminSession, async (req,
       index: q.question_index,
       gradedNumber: quizQuestion ? quizQuestion.gradedNumber : null,
       type,
+      sectionTitle: quizQuestion ? quizQuestion.sectionTitle : null,
       text: quizQuestion ? quizQuestion.text : `Question ${q.question_index + 1}`,
       options: quizQuestion ? quizQuestion.options : [],
       correctIndices: quizQuestion ? quizQuestion.correctIndices : [],
@@ -2684,10 +2685,20 @@ app.get('/api/admin/analytics/session/:code', authorizeAdminSession, async (req,
       totalQuestions: totalGraded,
       totalScore: session.total_score,
       passingPercent: session.passing_percent ?? normalized.passingPercent ?? 70,
+      courseName: session.course_name || null,
       createdAt: session.created_at,
       startedAt: session.started_at,
       endedAt: session.ended_at
     },
+    // Every question in quiz order, answered or not; `questions` above only
+    // has rows for questions that received answers. Used by the PDF report.
+    outline: normalized.questions.map(quizQuestion => ({
+      index: quizQuestion.index,
+      gradedNumber: quizQuestion.gradedNumber,
+      type: quizQuestion.type,
+      text: quizQuestion.text,
+      sectionTitle: quizQuestion.sectionTitle
+    })),
     questions,
     questionsByDifficulty,
     participants: participantPerformance.map(p => ({

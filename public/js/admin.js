@@ -242,6 +242,7 @@ const sessionDetailSection = document.getElementById('session-detail-section');
 const backToAnalyticsBtn = document.getElementById('back-to-analytics-btn');
 const detailQuizTitle = document.getElementById('detail-quiz-title');
 const exportCsvBtn = document.getElementById('export-csv-btn');
+const exportPdfBtn = document.getElementById('export-pdf-btn');
 const detailParticipants = document.getElementById('detail-participants');
 const detailAvgScore = document.getElementById('detail-avg-score');
 const detailQuestions = document.getElementById('detail-questions');
@@ -265,6 +266,7 @@ let currentQuestion = null;
 let timerInterval = null;
 let sessionCode = null;
 let viewingSessionCode = null; // For analytics detail view
+let viewingSessionAnalytics = null; // Detail payload, reused by the PDF report
 let currentSessionsFilter = 'all'; // For sessions list filtering ('all', 'ended', 'incomplete')
 let trialExpiresAt = null;
 let trialCountdownInterval = null;
@@ -2176,6 +2178,17 @@ backToAnalyticsBtn.addEventListener('click', () => {
   sessionDetailSection.classList.add('hidden');
   analyticsSection.classList.remove('hidden');
   viewingSessionCode = null;
+  viewingSessionAnalytics = null;
+});
+
+// Export PDF: quiz sessions only; surveys keep their aggregate CSV.
+exportPdfBtn.addEventListener('click', () => {
+  if (!viewingSessionAnalytics || !window.MarkdownMashReportView) return;
+  window.MarkdownMashReportView.open(viewingSessionAnalytics, {
+    preparedBy: currentAdmin?.displayName && currentAdmin.displayName !== 'Guest'
+      ? currentAdmin.displayName
+      : ''
+  });
 });
 
 // Export CSV
@@ -2808,6 +2821,7 @@ async function loadSessionDetail(code) {
     destroyCharts();
 
     viewingSessionCode = code;
+    viewingSessionAnalytics = data;
 
     // Hide analytics list, show detail
     analyticsSection.classList.add('hidden');
@@ -2815,6 +2829,7 @@ async function loadSessionDetail(code) {
     librarySection?.classList.add('hidden');
 
     const isSurvey = data.session.sessionType === 'survey' || data.mode === 'survey';
+    exportPdfBtn.classList.toggle('hidden', isSurvey);
 
     // Populate session info
     detailQuizTitle.textContent = data.session.quizTitle || (isSurvey ? 'Untitled Survey' : 'Untitled Quiz');
