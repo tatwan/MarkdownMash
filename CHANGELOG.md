@@ -2,6 +2,12 @@
 
 All notable changes to Markdown Mash are documented here.
 
+## [1.11.1] - 2026-12-04
+
+### Fixed
+
+- Session PDF exports keep footers with their report content on Letter and A4. The print layout prevents extra blank sheets in Safari and footer-only sheets in Chrome, with or without the question appendix.
+
 ## [1.11.0] - 2026-12-01
 
 ### Added

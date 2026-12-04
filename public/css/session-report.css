@@ -750,14 +750,22 @@ body.report-open {
     display: none !important;
   }
 
+  html:has(> body.report-open) {
+    background: #fff !important;
+  }
+
   body.report-open,
   body.report-open .report-preview {
+    overflow: visible;
     background: #fff !important;
+  }
+
+  body.report-open {
+    min-height: 0;
   }
 
   body.report-open .report-preview {
     position: static;
-    overflow: visible;
   }
 
   .report-toolbar {
@@ -769,25 +777,30 @@ body.report-open {
     padding: 0;
   }
 
-  /* The on-screen page is a fixed box, but the printed sheet's usable
-     height depends on the paper (A4 or Letter) and on browser margins
-     (Safari adds its own). A fixed box taller than the sheet spills its
-     bottom strip, footer included, onto a sheet of its own. In print the
-     page takes its content's height, so it can never be taller than the
-     sheet, and the footer follows the content. */
+  /* Leave room for the footer and bottom inset on Letter, where the
+     preview's vertical spacing can push them onto an extra sheet. */
   .report-page {
+    display: block;
     zoom: 1;
     height: auto;
     margin: 0 auto;
+    padding-block: 8mm 4mm;
     overflow: visible;
     box-shadow: none;
-    break-after: page;
-    page-break-after: always;
+  }
+
+  /* A leading break starts the next page without extending the current one. */
+  .report-page + .report-page {
+    break-before: page;
+    page-break-before: always;
+  }
+
+  .report-page > :nth-child(n+2) {
+    margin-top: 3mm;
   }
 
   .report-footer {
     position: static;
-    margin-top: 2mm;
   }
 
   .report-qa-list {
@@ -799,10 +812,5 @@ body.report-open {
   .report-qa-shortened .report-qa-body {
     max-height: 200mm;
     overflow: hidden;
-  }
-
-  .report-page:last-child {
-    break-after: auto;
-    page-break-after: auto;
   }
 }
