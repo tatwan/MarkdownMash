@@ -662,6 +662,7 @@ pm2 save
 | `APP_BASE_URL` | For hosted invitations or billing | Request origin | Public application origin used for invitation links and Stripe return URLs; use HTTPS in production |
 | `NODE_ENV` | **Yes in production** | - | Set to `production` on Render or another public host |
 | `PORT` | No | `3000` | Server port (Render sets this automatically) |
+| `BIND_HOST` | No | All interfaces | Interface to listen on, e.g. `127.0.0.1` to keep a development server local |
 
 The included Render blueprint enables hosted mode with a 50-participant limit and one open room at a time per instructor. Hosted instructors sign in with a verified, normalized email address and password. The deployment master signs in with the configured password and may leave the email field blank. Account lifecycle changes are checked on every authenticated API request and Socket.IO connection. Public account creation remains off in the blueprint until the operator explicitly enables it.
 

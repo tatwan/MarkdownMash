@@ -3945,6 +3945,8 @@ async function endCurrentQuestion(sessionCode) {
 // START SERVER
 // ============================================
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => {
-  console.log(`Markdown Mash server running on http://localhost:${PORT}`);
+// Optional: listen on one interface only (e.g. 127.0.0.1 for local development).
+const BIND_HOST = process.env.BIND_HOST || undefined;
+server.listen(PORT, BIND_HOST, () => {
+  console.log(`Markdown Mash server running on http://${BIND_HOST || 'localhost'}:${PORT}`);
 });
