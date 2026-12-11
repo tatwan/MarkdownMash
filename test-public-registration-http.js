@@ -106,6 +106,11 @@ async function run() {
     assert.deepEqual(delivered[0].body.to, [email]);
     assert.equal(delivered[0].body.reply_to, 'info@markdownmash.test');
     assert.match(delivered[0].headers['idempotency-key'], /^markdown-mash-verification-/);
+    assert.doesNotMatch(
+      `${delivered[0].body.html}\n${delivered[0].body.text}`,
+      /\$\s?\d/,
+      'the verification email names no price'
+    );
 
     const inviteUrl = delivered[0].body.text.match(/https?:\/\/\S+#invite=[A-Za-z0-9_-]+/)[0];
     const token = new URLSearchParams(new URL(inviteUrl).hash.slice(1)).get('invite');
