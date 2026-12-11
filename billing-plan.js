@@ -1,5 +1,5 @@
-// The hosted plan and its display wording. The server is the one place
-// that states the plan, so the admin page never hard-codes a price.
+// The hosted plan and its display wording, built from the plan's own
+// amount so the billing card's details line and button follow the server.
 
 const HOSTED_PLAN = Object.freeze({
   name: 'Markdown Mash Hosted',

@@ -20,6 +20,11 @@ function createEmailService({
   // deliver at most once.
   async function send({ to, subject, html, text, idempotencyKey }) {
     if (!configured) throw new Error('Transactional email is not configured');
+    // A missing key would be sent as one shared value, and the provider
+    // would then drop later emails as duplicates.
+    if (typeof idempotencyKey !== 'string' || !idempotencyKey) {
+      throw new Error('An idempotency key is required to send email');
+    }
     const response = await fetchImpl(apiUrl, {
       method: 'POST',
       headers: {

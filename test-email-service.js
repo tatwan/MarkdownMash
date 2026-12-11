@@ -53,6 +53,16 @@ const service = createEmailService({
     text: 'Hello'
   });
 
+  for (const idempotencyKey of [undefined, '', null]) {
+    captured = undefined;
+    await assert.rejects(
+      () => service.send({ to: 'a@example.com', subject: 's', html: 'h', text: 't', idempotencyKey }),
+      /An idempotency key is required/,
+      `send() refuses idempotencyKey ${String(idempotencyKey)}`
+    );
+    assert.equal(captured, undefined, 'nothing is posted without an idempotency key');
+  }
+
   const unconfigured = createEmailService({ apiKey: '', from: '', replyTo: '' });
   await assert.rejects(
     () => unconfigured.send({ to: 'a@example.com', subject: 's', html: 'h', text: 't', idempotencyKey: 'k' }),
