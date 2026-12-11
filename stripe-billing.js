@@ -67,7 +67,7 @@ function eventSubscriptionId(event) {
   return null;
 }
 
-function createStripeBillingService({ stripe, db, priceId, appBaseUrl }) {
+function createStripeBillingService({ stripe, db, priceId, appBaseUrl, checkoutSubmitMessage }) {
   if (!stripe || !db || !priceId || !appBaseUrl) {
     throw new BillingConfigurationError('Stripe billing requires a client, database, price, and app URL.');
   }
@@ -121,7 +121,11 @@ function createStripeBillingService({ stripe, db, priceId, appBaseUrl }) {
           app: BILLING_APP,
           account_id: String(account.id)
         }
-      }
+      },
+      // Optional text Stripe Checkout shows above its submit button.
+      ...(typeof checkoutSubmitMessage === 'string' && checkoutSubmitMessage
+        ? { custom_text: { submit: { message: checkoutSubmitMessage } } }
+        : {})
     });
 
     return { id: session.id, url: session.url };

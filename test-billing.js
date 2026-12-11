@@ -227,6 +227,25 @@ async function run() {
     account_id: '42'
   });
   assert.equal(calls[1].params.success_url, 'https://mash.example/admin.html?billing=success');
+  assert.equal('custom_text' in calls[1].params, false, 'no submit message unless one is configured');
+
+  for (const [checkoutSubmitMessage, expected] of [
+    ['Example note above the button', { submit: { message: 'Example note above the button' } }],
+    ['', undefined]
+  ]) {
+    storedSubscription = { account_id: 42, provider_customer_id: 'cus_markdown_mash', status: 'checkout_pending' };
+    const withMessage = createStripeBillingService({
+      stripe,
+      db,
+      priceId,
+      appBaseUrl: 'https://mash.example/',
+      checkoutSubmitMessage
+    });
+    await withMessage.createCheckoutSession(account);
+    const params = calls.filter(call => call.type === 'checkout').at(-1).params;
+    assert.deepEqual(params.custom_text, expected, `checkoutSubmitMessage ${JSON.stringify(checkoutSubmitMessage)}`);
+    assert.equal('custom_text' in params, expected !== undefined);
+  }
 
   storedSubscription.status = 'active';
   await assert.rejects(
