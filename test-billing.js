@@ -100,6 +100,13 @@ const normalized = normalizeStripeSubscription(stripeSubscription(), priceId);
 assert.equal(normalized.accountId, 42);
 assert.equal(normalized.providerCustomerId, 'cus_markdown_mash');
 assert.equal(normalized.currentPeriodEnd.toISOString(), '2027-05-11T01:46:40.000Z');
+assert.equal(normalized.billingCycleAnchor, null, 'a subscription without an anchor normalizes to null');
+assert.equal(
+  normalizeStripeSubscription(stripeSubscription({ billing_cycle_anchor: 1893456000 }), priceId)
+    .billingCycleAnchor.toISOString(),
+  new Date(1893456000 * 1000).toISOString(),
+  "Stripe's billing_cycle_anchor must be kept as a date"
+);
 assert.equal(
   normalizeStripeSubscription(stripeSubscription({ cancel_at_period_end: true }), priceId)
     .cancelAtPeriodEnd,
@@ -237,10 +244,15 @@ async function run() {
     provider_subscription_id: 'sub_markdown_mash',
     status: 'active'
   };
-  retrievedSubscription = stripeSubscription({ cancel_at: 1810000000 });
+  retrievedSubscription = stripeSubscription({ cancel_at: 1810000000, billing_cycle_anchor: 1800000000 });
   const refreshed = await service.refreshSubscription(account);
   assert.equal(refreshed.cancel_at_period_end, true);
   assert.equal(calls.at(-1).subscription.cancelAtPeriodEnd, true);
+  assert.equal(
+    calls.at(-1).subscription.billingCycleAnchor.toISOString(),
+    new Date(1800000000 * 1000).toISOString(),
+    'a refresh hands the billing anchor to the database'
+  );
 
   await service.processEvent({
     id: 'evt_checkout',

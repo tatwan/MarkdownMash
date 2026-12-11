@@ -193,6 +193,9 @@ async function initializeDatabase(retries = 5, delay = 3000) {
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
 
+      -- Stripe's billing_cycle_anchor; kept on every subscription write.
+      ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS billing_cycle_anchor TIMESTAMPTZ;
+
       ALTER TABLE subscriptions ENABLE ROW LEVEL SECURITY;
       ALTER TABLE billing_events ENABLE ROW LEVEL SECURITY;
       ALTER TABLE account_invitations ENABLE ROW LEVEL SECURITY;
@@ -1170,6 +1173,8 @@ const dbApi = {
              status = $5,
              current_period_end = $6,
              cancel_at_period_end = $7,
+             -- A payload without an anchor never clears a stored one.
+             billing_cycle_anchor = COALESCE($8, billing_cycle_anchor),
              last_event_created_at = GREATEST(
                COALESCE(last_event_created_at, TO_TIMESTAMP(0)),
                DATE_TRUNC('second', NOW())
@@ -1187,7 +1192,8 @@ const dbApi = {
           subscription.priceId,
           subscription.status,
           subscription.currentPeriodEnd,
-          subscription.cancelAtPeriodEnd
+          subscription.cancelAtPeriodEnd,
+          subscription.billingCycleAnchor ?? null
         ]
       );
       const storedSubscription = result.rows[0] || null;
@@ -1260,9 +1266,9 @@ const dbApi = {
             `INSERT INTO subscriptions (
                account_id, provider, provider_customer_id, provider_subscription_id,
                price_id, status, current_period_end, cancel_at_period_end,
-               last_event_created_at
+               last_event_created_at, billing_cycle_anchor
              )
-             VALUES ($1, 'stripe', $2, $3, $4, $5, $6, $7, $8)
+             VALUES ($1, 'stripe', $2, $3, $4, $5, $6, $7, $8, $9)
              ON CONFLICT (account_id, provider) DO UPDATE
              SET provider_customer_id = EXCLUDED.provider_customer_id,
                  provider_subscription_id = EXCLUDED.provider_subscription_id,
@@ -1270,6 +1276,10 @@ const dbApi = {
                  status = EXCLUDED.status,
                  current_period_end = EXCLUDED.current_period_end,
                  cancel_at_period_end = EXCLUDED.cancel_at_period_end,
+                 billing_cycle_anchor = COALESCE(
+                   EXCLUDED.billing_cycle_anchor,
+                   subscriptions.billing_cycle_anchor
+                 ),
                  last_event_created_at = EXCLUDED.last_event_created_at,
                  updated_at = NOW()
              WHERE subscriptions.last_event_created_at IS NULL
@@ -1283,7 +1293,8 @@ const dbApi = {
               subscription.status,
               subscription.currentPeriodEnd,
               subscription.cancelAtPeriodEnd,
-              eventCreatedDate
+              eventCreatedDate,
+              subscription.billingCycleAnchor ?? null
             ]
           );
           storedSubscription = upsertResult.rows[0] || null;

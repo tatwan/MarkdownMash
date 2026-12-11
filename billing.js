@@ -77,6 +77,7 @@ function normalizeStripeSubscription(subscription, expectedPriceId) {
     // Stripe may represent a future cancellation either with the legacy
     // period-end flag or with a concrete cancel_at timestamp.
     cancelAtPeriodEnd: Boolean(subscription.cancel_at_period_end || cancelAt),
+    billingCycleAnchor: stripeTimestamp(subscription.billing_cycle_anchor),
     currentPeriodEnd: stripeTimestamp(
       subscription.current_period_end || item.current_period_end
     ),
