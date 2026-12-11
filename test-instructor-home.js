@@ -143,4 +143,12 @@ const closePreviewBody = adminJs.match(/function closePreview\(\) \{([\s\S]*?)\n
 assert.match(closePreviewBody, /previewReturnFocus\.focus\(\)/, 'closing the preview returns focus to its opener');
 assert.doesNotMatch(closePreviewBody, /previewBtn\.focus\(\)/);
 
+// Billing card: the plan's wording comes from the server, never from markup.
+const billingCard = adminHtml.match(/<div id="settings-billing"[\s\S]*?<p id="billing-status-message"/)[0];
+assert.doesNotMatch(billingCard, /\$\s?\d/, 'the billing card markup names no price');
+assert.match(adminJs, /planDetails\.textContent = `\$\{data\.plan\.priceLine\} · /);
+assert.match(adminJs, /startBtn\.textContent = data\.plan\.buttonLabel;/);
+assert.match(adminJs, /'Your account is ready\. Sign in to finish subscribing\.'/);
+assert.doesNotMatch(adminJs, /Sign in to start your \$/);
+
 console.log('Host home, starter templates, and empty analytics contract passed');

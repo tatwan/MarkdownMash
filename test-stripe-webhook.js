@@ -61,6 +61,8 @@ async function run() {
     await waitForServer(baseUrl, child, output);
     const config = await fetch(`${baseUrl}/api/admin/auth/config`).then(response => response.json());
     assert.equal(config.billingEnabled, true);
+    assert.equal(config.hostedPlan.priceLine, '$15 USD per year', 'plan wording comes from the server');
+    assert.equal(config.hostedPlan.buttonLabel, 'Subscribe for $15/year');
 
     const payload = JSON.stringify({
       id: 'evt_unhandled_test',

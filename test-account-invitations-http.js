@@ -83,6 +83,12 @@ async function run() {
   const billing = await request('/api/admin/billing', { token: instructorToken });
   assert.equal(billing.response.status, 200);
   assert.equal(billing.data.subscription, null);
+  assert.equal(billing.data.plan.priceLine, '$15 USD per year');
+  assert.equal(billing.data.plan.buttonLabel, 'Subscribe for $15/year');
+  assert.equal(typeof billing.data.plan.participantLimit, 'number');
+  const masterBilling = await request('/api/admin/billing', { token: masterToken });
+  assert.equal(masterBilling.data.applicable, false);
+  assert.equal(masterBilling.data.plan.priceLine, '$15 USD per year', 'a non-applicable caller still gets the wording');
 
   const markdown = '# Integration Quiz\n\n## Q1: Ready?\n- [x] Yes\n- [ ] No';
   const blockedRoom = await request('/api/admin/session', {

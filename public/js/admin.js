@@ -882,7 +882,7 @@ document.getElementById('invite-activation-form')?.addEventListener('submit', as
         }
         authToken = null;
         currentAdmin = null;
-        data.message = 'Your account is ready. Sign in to start your $15/year subscription.';
+        data.message = 'Your account is ready. Sign in to finish subscribing.';
       }
     }
     inviteSection.classList.add('hidden');
@@ -3066,7 +3066,8 @@ async function loadBillingStatus() {
     const cancellationScheduled = Boolean(subscription?.cancelAtPeriodEnd);
     const managed = ['active', 'trialing', 'past_due'].includes(status);
     const active = ['active', 'trialing'].includes(status);
-    planDetails.textContent = `$${data.plan.amount} ${data.plan.currency} per year · up to ${data.plan.participantLimit} participants · one open room at a time`;
+    planDetails.textContent = `${data.plan.priceLine} · up to ${data.plan.participantLimit} participants · one open room at a time`;
+    startBtn.textContent = data.plan.buttonLabel;
 
     badge.textContent = complimentary
       ? 'Complimentary'

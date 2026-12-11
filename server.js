@@ -91,6 +91,7 @@ const {
   BillingRequestError,
   createStripeBillingService
 } = require('./stripe-billing');
+const { HOSTED_PLAN, describePlan } = require('./billing-plan');
 const {
   buildInvitationUrl,
   getInvitationPasswordError,
@@ -825,12 +826,7 @@ app.get('/api/admin/auth/config', (req, res) => {
     publicRegistration: publicRegistrationAvailable,
     invitationActivation: HOSTED_MODE,
     billingEnabled: STRIPE_BILLING_ENABLED,
-    hostedPlan: {
-      name: 'Markdown Mash Hosted',
-      amount: 15,
-      currency: 'USD',
-      interval: 'year'
-    }
+    hostedPlan: describePlan(HOSTED_PLAN)
   });
 });
 
@@ -1094,10 +1090,7 @@ app.get('/api/admin/billing', async (req, res) => {
       enabled: STRIPE_BILLING_ENABLED,
       applicable,
       plan: {
-        name: 'Markdown Mash Hosted',
-        amount: 15,
-        currency: 'USD',
-        interval: 'year',
+        ...describePlan(HOSTED_PLAN),
         participantLimit: HOSTED_MAX_PARTICIPANTS
       },
       subscription: subscription
