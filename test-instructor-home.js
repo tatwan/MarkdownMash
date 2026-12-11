@@ -128,4 +128,19 @@ assert.ok(
   'sample-quiz.md was replaced by the templates/ folder'
 );
 
+// Studio preview: any Markdown can be previewed, and focus returns to the opener.
+assert.match(
+  adminJs,
+  /function openStudioPreview\(markdown, kind, returnFocus = previewBtn\)/,
+  'openStudioPreview(markdown, kind, returnFocus) opens the preview'
+);
+assert.match(
+  adminJs,
+  /previewBtn\.addEventListener\('click', \(\) => openStudioPreview\(quizMarkdown\.value, studioMode\)\)/,
+  'the Preview button previews the editor in the current studio mode'
+);
+const closePreviewBody = adminJs.match(/function closePreview\(\) \{([\s\S]*?)\n\}/)[1];
+assert.match(closePreviewBody, /previewReturnFocus\.focus\(\)/, 'closing the preview returns focus to its opener');
+assert.doesNotMatch(closePreviewBody, /previewBtn\.focus\(\)/);
+
 console.log('Host home, starter templates, and empty analytics contract passed');

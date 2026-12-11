@@ -1557,15 +1557,19 @@ uploadBtn.addEventListener('click', async () => {
 });
 
 // Preview Logic
-previewBtn.addEventListener('click', () => {
-  const markdown = quizMarkdown.value.trim();
+// The element that receives focus when the preview closes.
+let previewReturnFocus = previewBtn;
+
+// Preview any quiz or survey Markdown, not only the editor's.
+function openStudioPreview(markdown, kind, returnFocus = previewBtn) {
+  markdown = String(markdown || '').trim();
   if (!markdown) {
     showNoticeModal('Please enter some Markdown to preview.', 'Nothing to Preview');
     return;
   }
-  
+
   try {
-    previewQuizData = studioMode === 'survey'
+    previewQuizData = kind === 'survey'
       ? parseSurveyMarkdownLocal(markdown)
       : parseQuizMarkdownLocal(markdown);
   } catch (error) {
@@ -1578,10 +1582,13 @@ previewBtn.addEventListener('click', () => {
     return;
   }
 
+  previewReturnFocus = returnFocus;
   previewCurrentQuestionIndex = 0;
   previewModal.classList.remove('hidden');
   renderPreviewQuestion();
-});
+}
+
+previewBtn.addEventListener('click', () => openStudioPreview(quizMarkdown.value, studioMode));
 
 closePreviewBtn.addEventListener('click', () => {
   closePreview();
@@ -1601,7 +1608,7 @@ document.addEventListener('keydown', (event) => {
 
 function closePreview() {
   previewModal.classList.add('hidden');
-  previewBtn.focus();
+  previewReturnFocus.focus();
 }
 
 previewNextBtn.addEventListener('click', () => {
