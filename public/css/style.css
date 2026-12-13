@@ -8256,18 +8256,116 @@ select:focus-visible {
 }
 
 .library-kind {
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 0.6rem 0.8rem;
+  border: 0;
+  padding: 0;
   margin: 0 0 1rem;
+  min-width: 0;
   display: flex;
-  gap: 1.2rem;
+  gap: 0.6rem;
   flex-wrap: wrap;
 }
 
 .library-kind legend {
-  padding: 0 0.3rem;
+  padding: 0;
+  margin-bottom: 0.4rem;
   font-weight: 600;
+}
+
+/* Each choice is a whole clickable row; the real radio stays for keyboard arrows. */
+.library-kind label {
+  flex: 1 1 12rem;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-input);
+  color: var(--text);
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.library-kind label:hover {
+  border-color: var(--text-muted);
+}
+
+.library-kind input[type="radio"] {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: 0 0 auto;
+  width: 1.15rem;
+  height: 1.15rem;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  box-shadow: none;
+  border: 2px solid var(--text-muted);
+  border-radius: 50%;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  cursor: inherit;
+}
+
+.library-kind input[type="radio"]::before {
+  content: "";
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--yellow);
+  transform: scale(0);
+  transition: transform 0.15s ease;
+}
+
+.library-kind input[type="radio"]:checked {
+  border-color: var(--yellow);
+}
+
+.library-kind input[type="radio"]:checked::before {
+  transform: scale(1);
+}
+
+.library-kind label:has(input:checked) {
+  border-color: var(--yellow);
+  background: rgba(255, 216, 77, 0.14);
+  box-shadow: inset 0 0 0 1px var(--yellow);
+}
+
+.library-kind label:has(input:focus-visible) {
+  outline: 3px solid rgba(45, 212, 255, 0.55);
+  outline-offset: 3px;
+}
+
+.library-kind input[type="radio"]:focus-visible {
+  outline: none;
+}
+
+/* Kind fixed by the studio: show the chosen kind, the other plainly unavailable. */
+.library-kind:has(input:disabled) legend::after {
+  content: " \00B7  set by the studio";
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.library-kind label:has(input:disabled) {
+  cursor: default;
+}
+
+.library-kind label:has(input:disabled:not(:checked)) {
+  border-style: dashed;
+  background: transparent;
+  color: var(--text-muted);
+  opacity: 0.55;
+}
+
+.library-kind label:has(input:disabled:not(:checked)):hover {
+  border-color: var(--border);
 }
 
 .library-picker-card .session-type-badge {
@@ -8281,6 +8379,8 @@ select:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .library-kind label,
+  .library-kind input[type="radio"]::before,
   .library-card,
   .library-card:hover {
     transition: none;
