@@ -5623,7 +5623,12 @@ select:focus-visible {
   min-height: 520px;
   align-self: stretch;
   overflow-y: auto;
-  background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+  /* Scaling the screen must not toggle the scrollbar and change the width again. */
+  scrollbar-gutter: stable;
+  background:
+    radial-gradient(circle at 20% 10%, rgba(124, 92, 255, 0.22), transparent 28rem),
+    radial-gradient(circle at 90% 90%, rgba(45, 212, 255, 0.1), transparent 24rem),
+    var(--navy-deep);
   border: 1px solid rgba(149, 163, 219, 0.23);
   border-radius: 1rem;
   box-shadow: 0 24px 65px rgba(0, 0, 0, 0.32);
@@ -5631,7 +5636,8 @@ select:focus-visible {
 }
 
 .preview-device-phone {
-  width: 390px;
+  width: min(100%, 404px); /* a 390px screen inside its frame */
+  scrollbar-gutter: auto;
   min-height: 700px;
   align-self: flex-start;
   border-width: 7px;
@@ -5639,55 +5645,14 @@ select:focus-visible {
   border-radius: 2rem;
 }
 
+/* The preview is the player's screen: the same classes and no styles of its own
+   beyond marking the answer. preview-size.js lays the desktop one out at 1024px
+   and scales it to fit. --player-vw is 1% of the previewed screen's width. */
 .preview-device-screen {
+  --player-vw: 10.24px;
   min-height: 100%;
   padding: 1.25rem;
-}
-
-.preview-player-header {
-  margin-bottom: 1.25rem;
-}
-
-.preview-question {
-  overflow-wrap: anywhere;
-}
-
-.preview-question p {
-  margin: 0;
-}
-
-.preview-question pre,
-.preview-question code,
-.preview-option code {
-  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
-}
-
-.preview-question pre {
-  max-width: 100%;
-  margin: 0.8rem auto 0;
-  padding: 1rem;
-  overflow-x: auto;
-  color: #e5e7eb;
-  background: #060b1b;
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  border-radius: 0.75rem;
-  font-size: 0.52em;
-  line-height: 1.55;
-  text-align: left;
-}
-
-.preview-timer-ring {
-  width: 112px;
-  height: 112px;
-  margin-bottom: 1.4rem;
-}
-
-.preview-timer-ring .timer-text {
-  font-size: 2.4rem;
-}
-
-.preview-options {
-  max-width: 900px;
+  text-align: center;
 }
 
 .preview-option {
@@ -5739,56 +5704,69 @@ select:focus-visible {
   text-align: center;
 }
 
+/* The phone preview repeats the player's phone rules, because the preview sits in
+   a wide window where those media queries do not apply. test-preview-parity.js
+   fails when the two differ. */
 .preview-device-phone .preview-device-screen {
-  padding: 0.9rem;
+  --player-vw: 3.9px;
+  padding: 1rem;
 }
 
 .preview-device-phone .player-header {
-  margin-bottom: 1rem;
+  margin-bottom: 16px;
   padding: 0.55rem 0.7rem;
+  background: rgba(13, 20, 51, 0.88);
+  border: 1px solid rgba(167, 176, 208, 0.15);
+  border-radius: 0.8rem;
 }
 
-.preview-device-phone .player-qnum,
+.preview-device-phone .player-qnum {
+  font-size: 1.1rem;
+}
+
 .preview-device-phone .player-score {
   font-size: 1rem;
+  padding: 6px 14px;
 }
 
-.preview-device-phone .player-score {
-  padding: 0.4rem 0.75rem;
+.preview-device-phone .player-timer-ring {
+  width: 100px;
+  height: 100px;
+  margin: 0 auto 16px;
 }
 
-.preview-device-phone .preview-timer-ring {
-  width: 92px;
-  height: 92px;
-  margin-bottom: 1rem;
-}
-
-.preview-device-phone .preview-timer-ring .timer-text {
-  font-size: 2rem;
+.preview-device-phone .timer-text {
+  font-size: 2.5rem;
 }
 
 .preview-device-phone .player-question {
-  margin-bottom: 1.25rem;
-  padding: 0 0.4rem;
   font-size: 1.25rem;
+  margin-bottom: 20px;
+  padding: 0 10px;
+}
+
+.preview-device-phone .player-question pre {
+  font-size: 0.9rem;
+  line-height: 1.5;
 }
 
 .preview-device-phone .player-options {
   grid-template-columns: 1fr;
-  gap: 0.65rem;
-  padding: 0 0.4rem;
+  gap: 10px;
+  max-width: 500px;
+  padding: 0 10px;
 }
 
 .preview-device-phone .player-option {
-  min-height: 54px;
-  padding: 0.75rem 0.85rem;
+  padding: 14px 16px;
+  min-height: 50px;
 }
 
 .preview-device-phone .player-option .option-letter {
-  width: 2.35rem;
-  height: 2.35rem;
-  margin-right: 0.7rem;
-  font-size: 1.05rem;
+  width: 40px;
+  height: 40px;
+  font-size: 1.25rem;
+  margin-right: 12px;
 }
 
 .preview-device-phone .player-option .option-text {
@@ -5800,15 +5778,14 @@ select:focus-visible {
 }
 
 .preview-device-phone .section-intro-card {
-  padding: 2.5rem 1.25rem;
+  width: 100%;
+  min-height: min(72dvh, 34rem);
+  padding: 3rem 1.35rem;
+  border-radius: 1.35rem;
 }
 
 .preview-device-phone .section-intro-title {
-  font-size: 2.75rem;
-}
-
-.preview-device-phone .section-intro-subtitle {
-  font-size: 1rem;
+  font-size: clamp(2.35rem, calc(12 * var(--player-vw, 1vw)), 3.6rem);
 }
 
 .trial-completion-cta {
@@ -7458,10 +7435,6 @@ select:focus-visible {
     min-height: 620px;
   }
 
-  .preview-options {
-    grid-template-columns: 1fr;
-  }
-
   .preview-footer {
     grid-template-columns: 1fr 1fr;
   }
@@ -7804,7 +7777,7 @@ select:focus-visible {
   width: min(100%, 52rem);
   min-height: clamp(22rem, 56vh, 34rem);
   margin: 0 auto;
-  padding: clamp(3rem, 8vw, 6.5rem) clamp(1.5rem, 7vw, 5rem);
+  padding: clamp(3rem, calc(8 * var(--player-vw, 1vw)), 6.5rem) clamp(1.5rem, calc(7 * var(--player-vw, 1vw)), 5rem);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -7839,7 +7812,7 @@ select:focus-visible {
   position: relative;
   z-index: 1;
   margin: 0 0 1rem;
-  font-size: clamp(0.78rem, 2vw, 0.95rem);
+  font-size: clamp(0.78rem, calc(2 * var(--player-vw, 1vw)), 0.95rem);
   font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -7851,7 +7824,7 @@ select:focus-visible {
   z-index: 1;
   max-width: 14ch;
   margin: 0;
-  font-size: clamp(2.25rem, 7vw, 4.75rem);
+  font-size: clamp(2.25rem, calc(7 * var(--player-vw, 1vw)), 4.75rem);
   line-height: 1.02;
   letter-spacing: -0.045em;
   overflow-wrap: anywhere;
@@ -7862,7 +7835,7 @@ select:focus-visible {
   z-index: 1;
   max-width: 34rem;
   margin: 1.25rem 0 0;
-  font-size: clamp(1rem, 2.8vw, 1.35rem);
+  font-size: clamp(1rem, calc(2.8 * var(--player-vw, 1vw)), 1.35rem);
   line-height: 1.55;
   opacity: 0.82;
 }
@@ -7913,7 +7886,7 @@ select:focus-visible {
   }
 
   .section-intro-title {
-    font-size: clamp(2.35rem, 12vw, 3.6rem);
+    font-size: clamp(2.35rem, calc(12 * var(--player-vw, 1vw)), 3.6rem);
   }
 }
 

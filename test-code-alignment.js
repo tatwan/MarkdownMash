@@ -14,7 +14,7 @@ const questionElements = [
   ['public/present.html', 'question-text', 'presenter-question'],
   ['public/present.html', 'result-question-text', 'presenter-question'],
   ['public/admin.html', 'current-question-text', 'question-text'],
-  ['public/admin.html', 'preview-question-text', 'preview-question']
+  ['public/admin.html', 'preview-question-text', 'player-question']
 ];
 for (const [page, id, className] of questionElements) {
   const tag = fs.readFileSync(page, 'utf8').match(new RegExp(`<[^>]*id="${id}"[^>]*>`))?.[0] || '';
