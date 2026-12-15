@@ -49,6 +49,7 @@ const {
 const { buildSurveySummary } = require('./survey-results');
 const { decodeMarkdownPayload } = require('./markdown-transport');
 const { parseHistoryQuery, historyPagination } = require('./analytics-history');
+const { formatCsvTime } = require('./csv-format');
 const {
   validateSavedMashInput,
   canCreateAnother,
@@ -2811,7 +2812,7 @@ app.get(
       'Correct Answer(s)',
       'Is Correct',
       'Response Time (ms)',
-      'Answered At'
+      'Answered At (UTC)'
     ].join(','));
 
     for (const answer of answers) {
@@ -2838,7 +2839,7 @@ app.get(
         escapeCSV(correctOptions),
         answer.is_correct ? 'Yes' : 'No',
         answer.response_time_ms || '',
-        answer.answered_at || ''
+        formatCsvTime(answer.answered_at)
       ].join(','));
     }
   }

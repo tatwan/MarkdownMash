@@ -121,6 +121,14 @@ body.report-open {
   print-color-adjust: exact;
 }
 
+/* The two summary pages must hold a full report (long notes, 12 questions, 10
+   participants) above the footer. Question pages keep the larger inset: print
+   relies on it to stay within a Letter sheet. */
+.report-page:not(.report-page-questions) {
+  gap: 4mm;
+  padding: 9mm 13mm 13mm;
+}
+
 .report-page h1,
 .report-page h2,
 .report-page p,
@@ -159,8 +167,8 @@ body.report-open {
   text-transform: uppercase;
 }
 
-.report-title {
-  margin-top: 1.5mm;
+.report-page .report-title {
+  margin-top: 1mm;
   font-size: 21pt;
   font-weight: 800;
   line-height: 1.1;
@@ -168,17 +176,17 @@ body.report-open {
   overflow-wrap: anywhere;
 }
 
-.report-subtitle {
+.report-page .report-subtitle {
   margin-top: 1.5mm;
   color: #d7dcf2;
   font-size: 11pt;
 }
 
-.report-meta {
+.report-page .report-meta {
   display: flex;
   flex-wrap: wrap;
   gap: 2mm 8mm;
-  margin-top: 5mm;
+  margin-top: 3mm;
 }
 
 .report-meta dt {
@@ -509,14 +517,25 @@ body.report-open {
   white-space: nowrap;
 }
 
+/* session-report-view.js adds this only when the page has room, and sets how
+   many lines a question may take. */
+.report-table-wrapped .report-clip {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.report-table-wrapped td:nth-child(2) .report-clip { -webkit-line-clamp: var(--question-lines, 2); }
+
 .report-table-questions th:nth-child(1) { width: 9mm; }
 .report-table-questions th:nth-child(2) { width: auto; }
 .report-table-questions th:nth-last-child(5) { width: 16mm; }
 .report-table-questions th:nth-last-child(4) { width: 16mm; }
 .report-table-questions th:nth-last-child(3) { width: 16mm; }
 .report-table-questions th:nth-last-child(2) { width: 20mm; }
-.report-table-questions th:nth-last-child(1) { width: 38mm; }
-.report-table-with-section th:nth-child(3) { width: 26mm; }
+.report-table-questions th:nth-last-child(1) { width: 34mm; }
+.report-table-with-section th:nth-child(3) { width: 24mm; }
 
 .report-table-ranking th:nth-child(1) { width: 12mm; }
 .report-table-ranking th:nth-child(3) { width: 17mm; }
@@ -779,7 +798,8 @@ body.report-open {
 
   /* Leave room for the footer and bottom inset on Letter, where the
      preview's vertical spacing can push them onto an extra sheet. */
-  .report-page {
+  .report-page,
+  .report-page:not(.report-page-questions) {
     display: block;
     zoom: 1;
     height: auto;

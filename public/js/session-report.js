@@ -35,6 +35,15 @@
     return String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, limit);
   }
 
+  // A question on one or two lines: its words and code without the Markdown
+  // around them, so questions that share an opening can be told apart.
+  function questionText(value, limit) {
+    return cleanText(String(value ?? '')
+      .replace(/^ {0,3}(?:`{3,}|~{3,}).*$/gm, ' ')
+      .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+      .replace(/`/g, ''), limit);
+  }
+
   function cleanNotes(value) {
     return String(value ?? '').replace(/\r\n?/g, '\n').trim().slice(0, NOTES_LIMIT);
   }
@@ -140,7 +149,7 @@
         return {
           index: outline.index,
           label: `Q${outline.gradedNumber ?? position + 1}`,
-          text: cleanText(outline.text || stats.text, TEXT_LIMIT),
+          text: questionText(outline.text || stats.text, TEXT_LIMIT),
           sectionTitle: outline.sectionTitle ? cleanText(outline.sectionTitle, TEXT_LIMIT) : null,
           answered,
           correct,

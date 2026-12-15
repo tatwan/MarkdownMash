@@ -263,6 +263,23 @@ const NOW = Date.parse('2026-10-02T12:00:00.000Z');
   assert.ok(!('options' in questionList[0]), 'answer options are not listed');
 }
 
+// Questions that open with the same words and differ in their code can be told
+// apart in the table; the appendix keeps the Markdown.
+{
+  const outline = ['x = 5', 'x = 7'].map((code, index) => ({
+    index, gradedNumber: index + 1, type: 'graded', sectionTitle: null,
+    text: `What does \`print\` show?\n\n\`\`\`python\n${code}\nprint(x)\n\`\`\``
+  }));
+  const report = buildSessionReport(makeAnalytics({ outline }), { includeQuestions: true });
+  assert.equal(report.questions[0].text, 'What does print show? x = 5 print(x)');
+  assert.equal(report.questions[1].text, 'What does print show? x = 7 print(x)');
+  assert.ok(report.questionList[0].text.includes('```python'));
+  const picture = buildSessionReport(makeAnalytics({
+    outline: [{ index: 0, gradedNumber: 1, type: 'graded', text: 'Name it ![A red bird](https://example.com/b.png)' }]
+  }));
+  assert.equal(picture.questions[0].text, 'Name it A red bird');
+}
+
 // An empty room produces a report without NaN.
 {
   const analytics = makeAnalytics({ participants: [], questions: [] });

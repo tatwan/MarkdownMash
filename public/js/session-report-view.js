@@ -82,7 +82,8 @@
     const height = 168;
     const left = 26;
     const right = 8;
-    const top = 16;
+    // Room above a full bar for both its count and the pass mark label.
+    const top = 26;
     const bottom = 30;
     const plotW = width - left - right;
     const plotH = height - top - bottom;
@@ -100,6 +101,8 @@
     });
 
     const slot = plotW / report.scoreBuckets.length;
+    // Buckets are equal-width over 0–100%, so the pass mark maps linearly.
+    const passX = left + (plotW * Math.min(100, Math.max(0, pass))) / 100;
     report.scoreBuckets.forEach((bucket, i) => {
       const barH = (bucket.count / max) * plotH;
       const x = left + slot * i + slot * 0.14;
@@ -109,19 +112,22 @@
       else if (bucket.to <= pass) color = COLORS.hard;
       chart.appendChild(svg('rect', { x, y: top + plotH - barH, width: barW, height: Math.max(barH, 0.5), rx: 3, fill: color }));
       if (bucket.count > 0) {
-        chart.appendChild(svg('text', { x: x + barW / 2, y: top + plotH - barH - 4, 'text-anchor': 'middle', class: 'report-chart-value' }, bucket.count));
+        // Beside the pass mark line, never under it.
+        const center = x + barW / 2;
+        const crossed = Math.abs(center - passX) < 10;
+        chart.appendChild(svg('text', {
+          x: crossed ? passX - 4 : center, y: top + plotH - barH - 4, 'text-anchor': crossed ? 'end' : 'middle', class: 'report-chart-value'
+        }, bucket.count));
       }
       chart.appendChild(svg('text', { x: x + barW / 2, y: height - bottom + 14, 'text-anchor': 'middle', class: 'report-chart-tick' }, bucket.label));
     });
 
-    // Buckets are equal-width over 0–100%, so the pass mark maps linearly.
-    const passX = left + (plotW * Math.min(100, Math.max(0, pass))) / 100;
     chart.appendChild(svg('line', {
-      x1: passX, x2: passX, y1: top - 6, y2: top + plotH,
+      x1: passX, x2: passX, y1: 11, y2: top + plotH,
       stroke: COLORS.ink, 'stroke-width': 1.2, 'stroke-dasharray': '4 3'
     }));
     chart.appendChild(svg('text', {
-      x: passX, y: top - 8, 'text-anchor': passX > width - 50 ? 'end' : 'middle', class: 'report-chart-label'
+      x: passX, y: 8, 'text-anchor': passX > width - 50 ? 'end' : 'middle', class: 'report-chart-label'
     }, `Pass mark ${pass}%`));
     return chart;
   }
@@ -514,6 +520,20 @@
     item.insertBefore(el('p', 'report-qa-note', 'This question is longer than a page, so its end is cut off.'), item.lastChild);
   }
 
+  // Questions take up to three lines when the page has room for them, and one
+  // line on a full page (many questions, sections and participants).
+  function fitQuestionRows(page) {
+    const rows = page.querySelector('.report-table-questions');
+    const last = page.lastElementChild;
+    const room = page.clientHeight - parseFloat(getComputedStyle(page).paddingBottom);
+    rows.classList.add('report-table-wrapped');
+    for (const lines of [3, 2]) {
+      rows.style.setProperty('--question-lines', lines);
+      if (last.offsetTop + last.offsetHeight <= room) return;
+    }
+    rows.classList.remove('report-table-wrapped');
+  }
+
   function renderReport(report, token) {
     const pages = document.getElementById('report-pages');
     pages.replaceChildren();
@@ -542,6 +562,7 @@
     page2.appendChild(rankingBlock(report));
 
     pages.append(page1, page2);
+    fitQuestionRows(page2);
     const extra = report.questionList && report.questionList.length > 0
       ? paginateQuestions(report, pages, token)
       : Promise.resolve([]);

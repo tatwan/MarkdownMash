@@ -2,6 +2,14 @@
 
 All notable changes to Markdown Mash are documented here.
 
+## [Unreleased]
+
+### Fixed
+
+- Session PDF report: questions in the results table take up to three lines when the page has room, and show their code, so questions that open with the same words can be told apart. Long section names and wrong answers wrap too.
+- Session PDF report: the title no longer sits against the date row, the pass mark line no longer covers a participant count, and the fullest reports no longer clip the header or touch the footer in the preview.
+- Results CSV: answer times are written as `2026-12-15 12:47:27` under **Answered At (UTC)** (previously **Answered At**), so spreadsheets read and sort them as dates.
+
 ## [1.11.1] - 2026-12-04
 
 ### Fixed
