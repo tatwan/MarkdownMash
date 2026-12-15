@@ -243,6 +243,22 @@ label {
   margin-bottom: 24px;
 }
 
+/* A question is centred, but centring each line of code hides its indentation. */
+.question-text pre,
+.player-question pre,
+.presenter-question pre {
+  max-width: 100%;
+  overflow-x: auto;
+  text-align: left;
+}
+
+@media (max-width: 600px) {
+  .player-question pre {
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+}
+
 /* Rich Markdown shares the same layout in preview, live questions, and results. */
 .markdown-table-scroll {
   max-width: 100%;
