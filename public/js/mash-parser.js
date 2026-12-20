@@ -8,9 +8,26 @@
   const DEFAULT_TIME_LIMIT = 20;
   const DEFAULT_TOTAL_SCORE = 100;
   const DEFAULT_PASSING_PERCENT = 70;
+  const MAX_TAGS_PER_QUESTION = 3;
+  const MAX_TAG_LENGTH = 40;
 
   function normalizeType(value) {
     return String(value ?? '').trim().toLowerCase() === 'ungraded' ? 'ungraded' : 'graded';
+  }
+
+  function mergeQuestionTags(existing, rawValue) {
+    const list = Array.isArray(existing) ? [...existing] : [];
+    const seen = new Set(list.map(tag => tag.toLowerCase()));
+    for (const part of String(rawValue ?? '').split(',')) {
+      if (list.length >= MAX_TAGS_PER_QUESTION) break;
+      const cleaned = part.trim().replace(/\s+/g, ' ').slice(0, MAX_TAG_LENGTH).trim();
+      if (!cleaned) continue;
+      const key = cleaned.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      list.push(cleaned);
+    }
+    return list;
   }
 
   function invalid(message) {
@@ -176,7 +193,7 @@
           timeLimit: DEFAULT_TIME_LIMIT,
           type: survey ? 'survey' : normalizeType(sectionDefaultType),
           gradedNumber: null,
-          ...(survey ? { displayNumber: null } : { explanation: null }),
+          ...(survey ? { displayNumber: null } : { explanation: null, tags: [] }),
           sectionTitle: currentSectionTitle
         };
         continue;
@@ -200,6 +217,13 @@
       const timeMatch = trimmed.match(/^::time=(\d+)$/);
       if (timeMatch && currentQuestion) {
         currentQuestion.timeLimit = parseInt(timeMatch[1], 10);
+        continue;
+      }
+      const tagsMatch = trimmed.match(/^::tags=(.*)$/);
+      if (tagsMatch) {
+        if (!survey && currentQuestion) {
+          currentQuestion.tags = mergeQuestionTags(currentQuestion.tags, tagsMatch[1]);
+        }
         continue;
       }
       const typeMatch = trimmed.match(/^::type=([A-Za-z]+)$/);
@@ -242,6 +266,8 @@
     DEFAULT_TIME_LIMIT,
     DEFAULT_TOTAL_SCORE,
     DEFAULT_PASSING_PERCENT,
+    MAX_TAGS_PER_QUESTION,
+    MAX_TAG_LENGTH,
     parseQuizMarkdown: markdown => parseMarkdown(markdown),
     parseSurveyMarkdown: markdown => parseMarkdown(markdown, true)
   };

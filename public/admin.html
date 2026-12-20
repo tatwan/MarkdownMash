@@ -23,6 +23,7 @@
   <script defer src="/js/mash-parser.js"></script>
   <script defer src="/js/quiz-preview-parser.js"></script>
   <script defer src="/js/survey-preview-parser.js"></script>
+  <script defer src="/js/topic-results.js"></script>
   <script defer src="/js/session-report.js"></script>
   <script defer src="/js/session-report-view.js"></script>
   <script defer src="/js/preview-size.js"></script>
@@ -362,6 +363,7 @@
                   <tbody id="results-body"></tbody>
                 </table>
               </div>
+              <div id="live-topic-results" class="topic-results-live hidden"></div>
               <div id="survey-live-results" class="survey-summary-grid hidden"></div>
               <div id="trial-completion-cta" class="trial-completion-cta hidden">
                 <div>
@@ -568,8 +570,27 @@
             <article class="chart-card"><p class="section-eyebrow">Question quality</p><h3>Difficulty at a glance</h3><p class="text-muted">Lowest correct percentage appears first.</p><div class="chart-wrapper"><canvas id="question-difficulty-chart"></canvas></div></article>
           </div>
 
+          <article class="detail-card mt-4 hidden" id="topic-results-card">
+            <div class="card-heading-row">
+              <div>
+                <p class="section-eyebrow">Topic mastery</p>
+                <h3>Results by topic</h3>
+                <p class="text-muted">Graded questions only. Topics need at least 5 answers to show accuracy.</p>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table class="results-table analytics-responsive-table topic-results-table" id="topic-results-table" role="table" aria-label="Results by topic">
+                <thead><tr><th>Topic</th><th>Questions</th><th>Answers</th><th>Accuracy</th><th>Status</th></tr></thead>
+                <tbody id="topic-results-body"></tbody>
+              </table>
+            </div>
+          </article>
+
           <article class="detail-card mt-4" id="question-breakdown-card">
-            <div class="card-heading-row"><div><p class="section-eyebrow">Question breakdown</p><h3>Where the room struggled</h3></div></div>
+            <div class="card-heading-row">
+              <div><p class="section-eyebrow">Question breakdown</p><h3>Where the room struggled</h3></div>
+              <div id="topic-filter-banner" class="topic-filter-banner hidden"></div>
+            </div>
             <div class="table-scroll">
               <table class="results-table analytics-responsive-table" id="question-breakdown-table" role="table" aria-label="Question breakdown">
                 <thead><tr><th>Question</th><th>Prompt</th><th>Correct</th><th>Avg time</th><th>Difficulty</th></tr></thead>
@@ -911,6 +932,7 @@
                   <span id="preview-qnum-label" class="player-qnum">Q<span id="preview-q-num">1</span>/<span id="preview-total-q-num">10</span></span>
                   <span id="preview-score" class="player-score"><span>0</span> pts</span>
                 </div>
+                <div id="preview-question-tags" class="preview-question-tags hidden" aria-label="Question topics"></div>
                 <div id="preview-timer-ring" class="player-timer-ring preview-timer-ring" aria-label="Question time limit">
                   <svg class="timer-svg" viewBox="0 0 100 100" aria-hidden="true">
                     <circle class="timer-bg" cx="50" cy="50" r="45"></circle>

@@ -335,6 +335,46 @@
     return card;
   }
 
+  function topicsBlock(report) {
+    const card = el('section', 'report-card');
+    card.appendChild(el('h2', 'report-h2', 'Results by topic'));
+    const { rows, untagged, hiddenCount, minAnswers } = report.topics;
+    const baseCaption = `Graded questions only. Topics need at least ${minAnswers || 5} answers to show accuracy.`;
+    card.appendChild(el('p', 'report-caption', hiddenCount > 0
+      ? `${baseCaption} ${hiddenCount} more ${hiddenCount === 1 ? 'topic is' : 'topics are'} in the CSV export.`
+      : baseCaption));
+    const list = el('ul', 'report-section-bars report-topic-bars');
+    const allRows = [...rows, ...(untagged ? [untagged] : [])];
+    allRows.forEach(topic => {
+      const row = el('li', topic.isUntagged ? 'report-topic-untagged' : null);
+      const name = el('span', 'report-section-name', topic.label);
+      const track = el('span', 'report-bar-track');
+      const fill = el('span', 'report-bar-fill');
+      if (topic.tooFewAnswers) {
+        fill.style.width = '0%';
+        fill.style.background = COLORS.none;
+      } else {
+        fill.style.width = `${topic.correctPercent}%`;
+        fill.style.background = COLORS[topic.difficulty || 'none'];
+      }
+      track.appendChild(fill);
+      const valueText = topic.tooFewAnswers ? 'Too few' : `${topic.correctPercent}%`;
+      const valueNode = el('span', topic.tooFewAnswers ? 'report-section-value report-topic-few' : 'report-section-value', valueText);
+      const qLabel = topic.questionCount === 1 ? '1 Q' : `${topic.questionCount} Qs`;
+      const aLabel = topic.answered === 1 ? '1 ans' : `${topic.answered} ans`;
+      row.append(name, track, valueNode, el('span', 'report-section-count', `${qLabel} · ${aLabel}`));
+      list.appendChild(row);
+    });
+    card.appendChild(list);
+    return card;
+  }
+
+  function tagListNode(tags) {
+    const wrap = el('span', 'report-tag-list');
+    tags.forEach(tag => wrap.appendChild(el('span', 'report-tag-chip', tag)));
+    return wrap;
+  }
+
   function table(headings, rows, className) {
     const node = el('table', `report-table ${className || ''}`.trim());
     const head = el('thead');
@@ -372,9 +412,15 @@
     const headings = ['#', 'Question', ...(showSection ? ['Section'] : []), 'Correct', 'Answers', 'Avg time', 'Difficulty', 'Top wrong answer'];
     card.appendChild(table(headings, rows.map(q => {
       const wrong = q.topWrong ? `${q.topWrong.option} (${q.topWrong.percent}%)` : '—';
+      let promptCell = el('span', 'report-clip', q.text);
+      if (Array.isArray(q.tags) && q.tags.length > 0) {
+        const box = el('div', 'report-question-cell');
+        box.append(promptCell, tagListNode(q.tags));
+        promptCell = box;
+      }
       return [
         q.label,
-        el('span', 'report-clip', q.text),
+        promptCell,
         ...(showSection ? [el('span', 'report-clip', q.sectionTitle || '—')] : []),
         q.answered > 0 ? `${q.correctPercent}%` : '—',
         `${q.answered}`,
@@ -451,6 +497,9 @@
       const item = el('li', 'report-qa-item');
       item.appendChild(el('span', question.graded ? 'report-qa-label' : 'report-qa-label report-qa-label-ungraded',
         question.label || 'Ungraded'));
+      if (Array.isArray(question.tags) && question.tags.length > 0) {
+        item.appendChild(tagListNode(question.tags));
+      }
       item.appendChild(questionBody(question.text));
       if (question.explanation) item.appendChild(questionExplanation(question.explanation));
       items.push(item);
@@ -576,6 +625,7 @@
     const page2 = el('article', 'report-page');
     page2.appendChild(runningHead(report));
     if (report.sections.length > 0) page2.appendChild(sectionsBlock(report));
+    if (report.topics && report.topics.hasTags) page2.appendChild(topicsBlock(report));
     page2.appendChild(questionsBlock(report));
     page2.appendChild(rankingBlock(report));
 

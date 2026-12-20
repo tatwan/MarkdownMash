@@ -48,7 +48,14 @@ function normalizeStoredQuiz(quizData) {
       ...question,
       index,
       type: normalizeType(question.type),
-      sectionTitle: question.sectionTitle === undefined ? null : question.sectionTitle
+      sectionTitle: question.sectionTitle === undefined ? null : question.sectionTitle,
+      tags: Array.isArray(question.tags)
+        ? question.tags
+          .filter(tag => typeof tag === 'string')
+          .map(tag => tag.trim().replace(/\s+/g, ' ').slice(0, 40).trim())
+          .filter(Boolean)
+          .slice(0, 3)
+        : []
     }))
   };
 

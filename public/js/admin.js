@@ -1699,6 +1699,22 @@ function renderPreviewQuestionCard(q) {
   }
 
   previewQuestionText.innerHTML = markdown.block(q.text);
+  const previewTagsEl = document.getElementById('preview-question-tags');
+  if (previewTagsEl) {
+    previewTagsEl.replaceChildren();
+    const tags = !isSurveyPreview && Array.isArray(q.tags) ? q.tags : [];
+    if (tags.length > 0) {
+      tags.forEach(tag => {
+        const chip = document.createElement('span');
+        chip.className = 'topic-tag-chip';
+        chip.textContent = tag;
+        previewTagsEl.appendChild(chip);
+      });
+      previewTagsEl.classList.remove('hidden');
+    } else {
+      previewTagsEl.classList.add('hidden');
+    }
+  }
   MarkdownMashReferences.render(
     document.getElementById('preview-question-text-references'),
     MarkdownMashParser.caseStudyForQuestion(previewQuizData, q)
@@ -1962,10 +1978,12 @@ showResultsBtn.addEventListener('click', async () => {
 
     if (!res.ok) throw new Error(data.error || 'Results are unavailable.');
 
+    const liveTopicResults = document.getElementById('live-topic-results');
     if (data.mode === 'survey') {
       liveResultsEyebrow.textContent = 'Survey complete';
       liveResultsTitle.textContent = 'Survey summary';
       quizLiveResults.classList.add('hidden');
+      if (liveTopicResults) liveTopicResults.classList.add('hidden');
       surveyLiveResults.classList.remove('hidden');
       renderSurveySummary(surveyLiveResults, data);
     } else {
@@ -1983,6 +2001,7 @@ showResultsBtn.addEventListener('click', async () => {
         `;
         resultsBody.appendChild(tr);
       });
+      renderLiveTopicResults(liveTopicResults, data.topics);
     }
 
     questionSection.classList.add('hidden');
@@ -1995,6 +2014,70 @@ showResultsBtn.addEventListener('click', async () => {
     showNoticeModal(err.message || 'Results are unavailable.', 'Results Unavailable');
   }
 });
+
+function renderLiveTopicResults(container, topicResults) {
+  if (!container) return;
+  container.replaceChildren();
+  if (!topicResults || !topicResults.hasTags) {
+    container.classList.add('hidden');
+    return;
+  }
+
+  const header = document.createElement('div');
+  header.className = 'topic-results-live-header';
+  const heading = document.createElement('h3');
+  heading.textContent = 'Results by topic';
+  const note = document.createElement('p');
+  note.className = 'text-muted';
+  note.textContent = 'Hardest first · graded questions only';
+  header.append(heading, note);
+  container.appendChild(header);
+
+  const list = document.createElement('div');
+  list.className = 'topic-results-live-list';
+  const rows = [...(topicResults.topics || [])];
+  if (topicResults.untagged) rows.push(topicResults.untagged);
+
+  rows.forEach(topic => {
+    const item = document.createElement('div');
+    item.className = `topic-live-row${topic.isUntagged ? ' topic-row-untagged' : ''}`;
+
+    const top = document.createElement('div');
+    top.className = 'topic-live-row-top';
+    const name = document.createElement('span');
+    name.className = 'topic-live-label';
+    name.textContent = topic.label;
+    const meta = document.createElement('span');
+    meta.className = 'topic-live-meta';
+    meta.textContent = `${topic.questionCount === 1 ? '1 Q' : `${topic.questionCount} Qs`}`;
+
+    const value = document.createElement('span');
+    if (topic.tooFewAnswers) {
+      value.className = 'topic-few-pill';
+      value.textContent = `Too few answers (${topic.answered})`;
+    } else {
+      value.className = `topic-live-pct is-${topic.difficulty || 'medium'}`;
+      value.textContent = `${topic.correctPercent}%`;
+    }
+    top.append(name, meta, value);
+    item.appendChild(top);
+
+    if (!topic.tooFewAnswers) {
+      const track = document.createElement('div');
+      track.className = 'topic-bar-track';
+      const fill = document.createElement('div');
+      fill.className = `topic-bar-fill is-${topic.difficulty || 'medium'}`;
+      fill.style.width = `${topic.correctPercent}%`;
+      track.appendChild(fill);
+      item.appendChild(track);
+    }
+
+    list.appendChild(item);
+  });
+
+  container.appendChild(list);
+  container.classList.remove('hidden');
+}
 
 function renderSurveySummary(container, summary) {
   container.replaceChildren();
@@ -2887,6 +2970,7 @@ async function loadSessionDetail(code) {
     detailQuestions.textContent = data.session.totalQuestions;
 
     const chartGrid = document.querySelector('.detail-chart-grid');
+    const topicResultsCard = document.getElementById('topic-results-card');
     const questionBreakdownCard = document.getElementById('question-breakdown-card');
     const surveyBreakdownSection = document.getElementById('survey-breakdown-section');
 
@@ -2898,6 +2982,7 @@ async function loadSessionDetail(code) {
       detailCompletionRate.textContent = data.session.responseCount || 0;
       detailDropoffNote.textContent = '';
       if (chartGrid) chartGrid.classList.add('hidden');
+      if (topicResultsCard) topicResultsCard.classList.add('hidden');
       if (questionBreakdownCard) questionBreakdownCard.classList.add('hidden');
       trickyQuestionsSection.classList.add('hidden');
       rankingSection.classList.add('hidden');
@@ -2930,22 +3015,180 @@ async function loadSessionDetail(code) {
       renderScoreDistribution(data.participants, data.session.totalQuestions);
       renderQuestionDifficultyChart(data.questions);
 
-      // Populate question difficulty table
-      questionBreakdownBody.innerHTML = '';
-      (data.questionsByDifficulty || []).forEach(q => {
-        const tr = document.createElement('tr');
-        const avgTime = q.avgResponseTimeMs ? `${(q.avgResponseTimeMs / 1000).toFixed(1)}s` : 'N/A';
-        const difficultyClass = `difficulty-${q.difficulty}`;
+      const topicResults = data.topics || window.MarkdownMashTopicResults?.buildTopicResults(
+        data.outline || data.questions,
+        data.questions
+      );
+      let activeTopicFilter = null;
 
-        tr.innerHTML = `
-          <td data-label="Question">Q${q.index + 1}</td>
-          <td data-label="Prompt" class="question-text-cell" title="${escapeHtml(q.text)}">${escapeHtml(truncateText(q.text, 50))}</td>
-          <td data-label="Correct">${Math.round(q.correctPercent)}%</td>
-          <td data-label="Avg time">${avgTime}</td>
-          <td data-label="Difficulty"><span class="difficulty-badge ${difficultyClass}">${q.difficulty}</span></td>
-        `;
-        questionBreakdownBody.appendChild(tr);
-      });
+      function renderQuestionBreakdownRows() {
+        questionBreakdownBody.replaceChildren();
+        const banner = document.getElementById('topic-filter-banner');
+        if (banner) {
+          banner.replaceChildren();
+          if (activeTopicFilter) {
+            const label = document.createElement('span');
+            label.textContent = `Showing: ${activeTopicFilter.label}`;
+            const clearBtn = document.createElement('button');
+            clearBtn.type = 'button';
+            clearBtn.className = 'topic-filter-clear';
+            clearBtn.textContent = 'Clear';
+            clearBtn.addEventListener('click', () => {
+              activeTopicFilter = null;
+              syncTopicRowSelection();
+              renderQuestionBreakdownRows();
+            });
+            banner.append(label, clearBtn);
+            banner.classList.remove('hidden');
+          } else {
+            banner.classList.add('hidden');
+          }
+        }
+
+        const allowedIndices = activeTopicFilter ? new Set(activeTopicFilter.questionIndices) : null;
+        const rows = (data.questionsByDifficulty || []).filter(q => !allowedIndices || allowedIndices.has(q.index));
+        rows.forEach(q => {
+          const tr = document.createElement('tr');
+          const avgTime = q.avgResponseTimeMs ? `${(q.avgResponseTimeMs / 1000).toFixed(1)}s` : 'N/A';
+          const difficultyClass = `difficulty-${q.difficulty}`;
+
+          const tdNum = document.createElement('td');
+          tdNum.dataset.label = 'Question';
+          tdNum.textContent = `Q${q.index + 1}`;
+
+          const tdPrompt = document.createElement('td');
+          tdPrompt.dataset.label = 'Prompt';
+          tdPrompt.className = 'question-text-cell';
+          tdPrompt.title = q.text;
+          const promptSpan = document.createElement('span');
+          promptSpan.textContent = truncateText(q.text, 50);
+          tdPrompt.appendChild(promptSpan);
+          if (Array.isArray(q.tags) && q.tags.length > 0) {
+            const tagList = document.createElement('div');
+            tagList.className = 'question-tag-list';
+            q.tags.forEach(tag => {
+              const chip = document.createElement('span');
+              chip.className = 'topic-tag-chip';
+              chip.textContent = tag;
+              tagList.appendChild(chip);
+            });
+            tdPrompt.appendChild(tagList);
+          }
+
+          const tdCorrect = document.createElement('td');
+          tdCorrect.dataset.label = 'Correct';
+          tdCorrect.textContent = `${Math.round(q.correctPercent)}%`;
+
+          const tdTime = document.createElement('td');
+          tdTime.dataset.label = 'Avg time';
+          tdTime.textContent = avgTime;
+
+          const tdDiff = document.createElement('td');
+          tdDiff.dataset.label = 'Difficulty';
+          const badge = document.createElement('span');
+          badge.className = `difficulty-badge ${difficultyClass}`;
+          badge.textContent = q.difficulty;
+          tdDiff.appendChild(badge);
+
+          tr.append(tdNum, tdPrompt, tdCorrect, tdTime, tdDiff);
+          questionBreakdownBody.appendChild(tr);
+        });
+      }
+
+      const topicBody = document.getElementById('topic-results-body');
+      function syncTopicRowSelection() {
+        if (!topicBody) return;
+        topicBody.querySelectorAll('tr').forEach(tr => {
+          const isSelected = Boolean(activeTopicFilter && tr.dataset.topicKey === activeTopicFilter.key);
+          tr.classList.toggle('topic-row-active', isSelected);
+          tr.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+        });
+      }
+
+      if (topicResultsCard && topicBody) {
+        topicBody.replaceChildren();
+        if (topicResults && topicResults.hasTags) {
+          const allTopics = [...(topicResults.topics || [])];
+          if (topicResults.untagged) allTopics.push(topicResults.untagged);
+          const diffLabels = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
+
+          allTopics.forEach(topic => {
+            const tr = document.createElement('tr');
+            tr.className = `topic-row-clickable${topic.isUntagged ? ' topic-row-untagged' : ''}`;
+            tr.dataset.topicKey = topic.key;
+            tr.tabIndex = 0;
+            tr.setAttribute('role', 'button');
+            tr.setAttribute('aria-pressed', 'false');
+
+            const toggleTopic = () => {
+              activeTopicFilter = activeTopicFilter && activeTopicFilter.key === topic.key ? null : topic;
+              syncTopicRowSelection();
+              renderQuestionBreakdownRows();
+            };
+            tr.addEventListener('click', toggleTopic);
+            tr.addEventListener('keydown', event => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                toggleTopic();
+              }
+            });
+
+            const tdTopic = document.createElement('td');
+            tdTopic.dataset.label = 'Topic';
+            tdTopic.textContent = topic.label;
+
+            const tdQuestions = document.createElement('td');
+            tdQuestions.dataset.label = 'Questions';
+            tdQuestions.textContent = `${topic.questionCount}`;
+
+            const tdAnswers = document.createElement('td');
+            tdAnswers.dataset.label = 'Answers';
+            tdAnswers.textContent = `${topic.answered}`;
+
+            const tdAccuracy = document.createElement('td');
+            tdAccuracy.dataset.label = 'Accuracy';
+            if (topic.tooFewAnswers) {
+              const pill = document.createElement('span');
+              pill.className = 'topic-few-pill';
+              pill.textContent = `Too few answers (${topic.answered})`;
+              tdAccuracy.appendChild(pill);
+            } else {
+              const wrap = document.createElement('div');
+              wrap.className = 'topic-bar-wrap';
+              const track = document.createElement('div');
+              track.className = 'topic-bar-track';
+              const fill = document.createElement('div');
+              fill.className = `topic-bar-fill is-${topic.difficulty || 'medium'}`;
+              fill.style.width = `${topic.correctPercent}%`;
+              track.appendChild(fill);
+              const pct = document.createElement('span');
+              pct.className = 'topic-bar-pct';
+              pct.textContent = `${topic.correctPercent}%`;
+              wrap.append(track, pct);
+              tdAccuracy.appendChild(wrap);
+            }
+
+            const tdStatus = document.createElement('td');
+            tdStatus.dataset.label = 'Status';
+            if (topic.tooFewAnswers) {
+              tdStatus.textContent = '—';
+            } else {
+              const badge = document.createElement('span');
+              badge.className = `difficulty-badge difficulty-${topic.difficulty}`;
+              badge.textContent = diffLabels[topic.difficulty] || topic.difficulty;
+              tdStatus.appendChild(badge);
+            }
+
+            tr.append(tdTopic, tdQuestions, tdAnswers, tdAccuracy, tdStatus);
+            topicBody.appendChild(tr);
+          });
+          topicResultsCard.classList.remove('hidden');
+        } else {
+          topicResultsCard.classList.add('hidden');
+        }
+      }
+
+      renderQuestionBreakdownRows();
 
       renderTrickyQuestions(data.questions);
 

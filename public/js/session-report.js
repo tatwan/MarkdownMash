@@ -3,16 +3,20 @@
 // returns plain data; rendering and printing live in session-report-view.js.
 // Shared by the browser and test-session-report.js, so no DOM and no I/O.
 (function attachSessionReport(root, factory) {
-  const api = factory();
+  const topicResultsModule = typeof module === 'object' && module.exports
+    ? require('./topic-results')
+    : root.MarkdownMashTopicResults;
+  const api = factory(topicResultsModule);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.MarkdownMashSessionReport = api;
-}(typeof globalThis !== 'undefined' ? globalThis : this, function createSessionReport() {
+}(typeof globalThis !== 'undefined' ? globalThis : this, function createSessionReport(topicResultsModule) {
   const NAME_MODES = ['full', 'top', 'hidden'];
   const TOP_PERFORMER_COUNT = 3;
   const RANKING_ROW_LIMIT = 10;
   // Page 2 holds a fixed number of rows; beyond this the hardest are shown.
   const QUESTION_ROW_LIMIT = 12;
   const SECTION_ROW_LIMIT = 6;
+  const TOPIC_ROW_LIMIT = 10;
   const TEXT_LIMIT = 200;
   const NOTES_LIMIT = 400;
   const MISCONCEPTION_MIN_PERCENT = 25;
@@ -60,6 +64,7 @@
           label: graded ? `Q${q.gradedNumber ?? position + 1}` : null,
           graded,
           sectionTitle: q.sectionTitle ? cleanText(q.sectionTitle, TEXT_LIMIT) : null,
+          tags: Array.isArray(q.tags) ? q.tags.filter(t => typeof t === 'string' && t.trim()) : [],
           text: String(q.text ?? '').replace(/\r\n?/g, '\n').trim(),
           explanation: typeof q.explanation === 'string' && q.explanation.trim()
             ? q.explanation.replace(/\r\n?/g, '\n').trim()
@@ -115,6 +120,7 @@
       type: q.type,
       text: q.text,
       sectionTitle: q.sectionTitle ?? null,
+      tags: Array.isArray(q.tags) ? q.tags : [],
       explanation: q.explanation ?? null
     }));
   }
@@ -155,6 +161,7 @@
           label: `Q${outline.gradedNumber ?? position + 1}`,
           text: questionText(outline.text || stats.text, TEXT_LIMIT),
           sectionTitle: outline.sectionTitle ? cleanText(outline.sectionTitle, TEXT_LIMIT) : null,
+          tags: Array.isArray(outline.tags) ? outline.tags.filter(t => typeof t === 'string' && t.trim()) : [],
           answered,
           correct,
           answerRatePercent: Math.round(percent(answered, participantCount)),
@@ -225,7 +232,33 @@
     }));
   }
 
-  function buildTakeaways({ kpis, questions, sections, passingPercent }) {
+  function buildReportTopics(outline, questionStats) {
+    if (!topicResultsModule || typeof topicResultsModule.buildTopicResults !== 'function') {
+      return { hasTags: false, minAnswers: 5, rows: [], untagged: null, hiddenCount: 0, allTopics: [] };
+    }
+    const result = topicResultsModule.buildTopicResults(outline, questionStats);
+    if (!result.hasTags) {
+      return {
+        hasTags: false,
+        minAnswers: result.minAnswers,
+        rows: [],
+        untagged: null,
+        hiddenCount: 0,
+        allTopics: []
+      };
+    }
+    const rows = result.topics.slice(0, TOPIC_ROW_LIMIT);
+    return {
+      hasTags: true,
+      minAnswers: result.minAnswers,
+      rows,
+      untagged: result.untagged,
+      hiddenCount: Math.max(0, result.topics.length - rows.length),
+      allTopics: result.topics
+    };
+  }
+
+  function buildTakeaways({ kpis, questions, sections, topics, passingPercent }) {
     const takeaways = [];
 
     if (kpis.participants > 0) {
@@ -271,6 +304,20 @@
       }
     }
 
+    const ratedTopics = (topics && Array.isArray(topics.allTopics) ? topics.allTopics : [])
+      .filter(t => !t.tooFewAnswers && t.correctPercent !== null);
+    if (ratedTopics.length >= 2) {
+      const sortedTopics = [...ratedTopics].sort((a, b) => a.correctPercent - b.correctPercent);
+      const weakestTopic = sortedTopics[0];
+      const strongestTopic = sortedTopics[sortedTopics.length - 1];
+      if (weakestTopic.correctPercent !== strongestTopic.correctPercent) {
+        takeaways.push(
+          `${quote(weakestTopic.label, 40)} was the weakest topic at ${weakestTopic.correctPercent}% correct; ` +
+          `${quote(strongestTopic.label, 40)} was the strongest at ${strongestTopic.correctPercent}%.`
+        );
+      }
+    }
+
     if (kpis.participants > 0) {
       const unfinished = kpis.participants - kpis.completedCount;
       const scope = kpis.ungradedQuestions > 0 ? 'every graded question' : 'every question';
@@ -311,6 +358,7 @@
     const participantCount = ranked.length;
     const questions = buildQuestions(analytics || {}, participantCount);
     const sections = buildSections(questions);
+    const topics = buildReportTopics(outline, (analytics && analytics.questions) || []);
 
     const scores = ranked.map(p => p.rawScorePercent);
     const passedCount = ranked.filter(p => p.passed).length;
@@ -375,7 +423,8 @@
       questions,
       questionTable: pickQuestionRows(questions),
       sections: sections.slice(0, SECTION_ROW_LIMIT),
-      takeaways: buildTakeaways({ kpis, questions, sections, passingPercent }),
+      topics,
+      takeaways: buildTakeaways({ kpis, questions, sections, topics, passingPercent }),
       topPerformers: people.slice(0, TOP_PERFORMER_COUNT),
       ranking: {
         rows: people.slice(0, RANKING_ROW_LIMIT),
@@ -389,6 +438,7 @@
     NAME_MODES,
     QUESTION_ROW_LIMIT,
     RANKING_ROW_LIMIT,
+    TOPIC_ROW_LIMIT,
     NOTES_LIMIT
   };
 }));

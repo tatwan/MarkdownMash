@@ -16,6 +16,7 @@ const db = require('./db');
 const autopilot = require('./autopilot');
 const {
   buildFinaleSummary,
+  buildLiveTopicResults,
   buildParticipantPodium,
   buildQuestionPresentation,
   rankParticipants
@@ -49,7 +50,8 @@ const {
 const { buildSurveySummary } = require('./survey-results');
 const { decodeMarkdownPayload } = require('./markdown-transport');
 const { parseHistoryQuery, historyPagination } = require('./analytics-history');
-const { formatCsvTime } = require('./csv-format');
+const { formatCsvTime, formatTagsCell, buildTopicCsvLines } = require('./csv-format');
+const { buildTopicResults } = require('./public/js/topic-results');
 const {
   validateSavedMashInput,
   canCreateAnother,
@@ -1359,7 +1361,7 @@ app.get(
       total: gradedCount(session.quiz),
       avgResponseTime: participant.avgResponseTimeMs
     }));
-    return res.json({ success: true, results });
+    return res.json({ success: true, results, topics: buildLiveTopicResults(session) });
   }
 );
 
@@ -1775,7 +1777,7 @@ app.get('/api/admin/session/:code/results', authorizeAdminSession, async (req, r
     avgResponseTime: participant.avgResponseTimeMs
   }));
 
-  res.json({ results });
+  res.json({ results, topics: buildLiveTopicResults(session) });
 });
 
 // Join a specific session (replaces /api/join)
@@ -2653,6 +2655,7 @@ app.get('/api/admin/analytics/session/:code', authorizeAdminSession, async (req,
       gradedNumber: quizQuestion ? quizQuestion.gradedNumber : null,
       type,
       sectionTitle: quizQuestion ? quizQuestion.sectionTitle : null,
+      tags: quizQuestion && Array.isArray(quizQuestion.tags) ? quizQuestion.tags : [],
       text: quizQuestion ? quizQuestion.text : `Question ${q.question_index + 1}`,
       options: quizQuestion ? quizQuestion.options : [],
       correctIndices: quizQuestion ? quizQuestion.correctIndices : [],
@@ -2675,6 +2678,17 @@ app.get('/api/admin/analytics/session/:code', authorizeAdminSession, async (req,
     .filter(q => q.type === 'graded')
     .sort((a, b) => a.correctPercent - b.correctPercent);
 
+  const outline = normalized.questions.map(quizQuestion => ({
+    index: quizQuestion.index,
+    gradedNumber: quizQuestion.gradedNumber,
+    type: quizQuestion.type,
+    text: quizQuestion.text,
+    sectionTitle: quizQuestion.sectionTitle,
+    tags: Array.isArray(quizQuestion.tags) ? quizQuestion.tags : [],
+    explanation: quizQuestion.explanation || null
+  }));
+  const topics = buildTopicResults(outline, questions);
+
   res.json({
     success: true,
     session: {
@@ -2692,16 +2706,10 @@ app.get('/api/admin/analytics/session/:code', authorizeAdminSession, async (req,
     },
     // Every question in quiz order, answered or not; `questions` above only
     // has rows for questions that received answers. Used by the PDF report.
-    outline: normalized.questions.map(quizQuestion => ({
-      index: quizQuestion.index,
-      gradedNumber: quizQuestion.gradedNumber,
-      type: quizQuestion.type,
-      text: quizQuestion.text,
-      sectionTitle: quizQuestion.sectionTitle,
-      explanation: quizQuestion.explanation || null
-    })),
+    outline,
     questions,
     questionsByDifficulty,
+    topics,
     participants: participantPerformance.map(p => ({
       id: p.id,
       name: p.name,
@@ -2814,6 +2822,7 @@ app.get(
       'Participant Name',
       'Question Number',
       'Question Type',
+      'Tags',
       'Question Text',
       'Selected Answer',
       'Correct Answer(s)',
@@ -2822,9 +2831,18 @@ app.get(
       'Answered At (UTC)'
     ].join(','));
 
+    const statsByQuestion = new Map();
     for (const answer of answers) {
       const question = quizData.questions[answer.question_index];
       if (!question) continue;
+
+      let stat = statsByQuestion.get(answer.question_index);
+      if (!stat) {
+        stat = { index: answer.question_index, totalAnswers: 0, correctCount: 0 };
+        statsByQuestion.set(answer.question_index, stat);
+      }
+      stat.totalAnswers += 1;
+      if (answer.is_correct) stat.correctCount += 1;
 
       const selectedOption = answer.answer_index !== null && question.options[answer.answer_index]
         ? question.options[answer.answer_index]
@@ -2841,6 +2859,7 @@ app.get(
         escapeCSV(answer.participant_name),
         questionNumber,
         escapeCSV(question.type || 'graded'),
+        escapeCSV(formatTagsCell(question.tags)),
         escapeCSV(question.text),
         escapeCSV(selectedOption),
         escapeCSV(correctOptions),
@@ -2849,6 +2868,9 @@ app.get(
         formatCsvTime(answer.answered_at)
       ].join(','));
     }
+
+    const topicResults = buildTopicResults(quizData.questions, [...statsByQuestion.values()]);
+    csvRows.push(...buildTopicCsvLines(topicResults));
   }
 
   const csvContent = csvRows.join('\n');

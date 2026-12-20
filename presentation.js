@@ -1,4 +1,5 @@
 const { isScored, pointsPerQuestion } = require('./quiz-structure');
+const { buildTopicResults } = require('./public/js/topic-results');
 
 function getAverageResponseTime(participant) {
   const times = Object.values(participant.responseTimes || {})
@@ -247,13 +248,33 @@ function buildHardestQuestions(session) {
     .slice(0, 3);
 }
 
+function buildLiveTopicResults(session) {
+  const questions = session?.quiz?.questions || [];
+  const participants = Object.values(session?.participants || {});
+  const stats = questions.map((question, index) => {
+    let totalAnswers = 0;
+    let correctCount = 0;
+    for (const participant of participants) {
+      const answer = participant.answers?.[question.id];
+      if (answer === undefined || answer === null) continue;
+      totalAnswers += 1;
+      if (Array.isArray(question.correctIndices) && question.correctIndices.includes(answer)) {
+        correctCount += 1;
+      }
+    }
+    return { index: question.index ?? index, totalAnswers, correctCount };
+  });
+  return buildTopicResults(questions, stats);
+}
+
 function buildFinaleSummary(session) {
   return {
     quizTitle: session.quiz.title,
     totalScore: session.quiz.totalScore,
     participantCount: Object.keys(session.participants).length,
     leaderboard: rankParticipants(session),
-    hardestQuestions: buildHardestQuestions(session)
+    hardestQuestions: buildHardestQuestions(session),
+    topics: buildLiveTopicResults(session)
   };
 }
 
@@ -269,6 +290,7 @@ function buildParticipantPodium(leaderboard) {
 
 module.exports = {
   buildFinaleSummary,
+  buildLiveTopicResults,
   buildParticipantPodium,
   buildHardestQuestions,
   buildQuestionPresentation,
