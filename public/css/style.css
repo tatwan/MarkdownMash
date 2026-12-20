@@ -329,6 +329,99 @@ label {
   object-fit: contain;
 }
 
+.math-display {
+  display: block;
+  max-width: 100%;
+  margin: 0.75rem 0;
+  padding: 0.45rem 0.65rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 0.5rem;
+  background: rgba(148, 163, 184, 0.08);
+  text-align: center;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.math-display:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.math-display .katex-display {
+  margin: 0;
+  display: inline-block;
+  min-width: max-content;
+  text-align: left;
+}
+
+.math-inline {
+  display: inline-block;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  vertical-align: middle;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.math-inline .katex {
+  white-space: nowrap;
+}
+
+.math-error {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 0.12rem 0.45rem;
+  border-radius: 0.4rem;
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  color: #fecaca;
+  font-size: 0.88em;
+  line-height: 1.35;
+  vertical-align: middle;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.math-error-badge {
+  flex: none;
+  padding: 0.08rem 0.32rem;
+  border-radius: 0.25rem;
+  background: rgba(239, 68, 68, 0.28);
+  color: #fee2e2;
+  font-size: 0.72em;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.math-error code {
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  white-space: pre;
+}
+
+.preview-device-phone .math-display {
+  font-size: 0.95em;
+  padding: 0.4rem 0.5rem;
+}
+
+@media (max-width: 480px) {
+  .math-display {
+    font-size: 0.95em;
+    padding: 0.4rem 0.5rem;
+  }
+}
+
 .markdown-image[role="button"] {
   cursor: zoom-in;
 }

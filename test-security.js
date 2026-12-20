@@ -120,6 +120,8 @@ async function run() {
       const html = await (await fetch(`${baseUrl}/${page}`)).text();
       assert.doesNotMatch(html, /https:\/\/(?:cdn\.jsdelivr|cdnjs\.cloudflare)/);
       assert.match(html, /\/vendor\/dompurify\.js/);
+      assert.match(html, /\/vendor\/katex\/katex\.min\.css/);
+      assert.match(html, /\/vendor\/katex\/katex\.min\.js/);
       assert.match(html, /\/js\/markdown\.js/);
       assert.match(html, /\/js\/markdown-media\.js/);
       assert.match(html, /\/js\/case-study-panels\.js/);
@@ -137,6 +139,15 @@ async function run() {
     assert.equal(mermaidBundle.status, 200);
     assert.match(mermaidBundle.headers.get('content-type'), /javascript/);
     assert.equal(mermaidBundle.headers.get('cross-origin-resource-policy'), 'cross-origin');
+
+    const katexBundle = await fetch(`${baseUrl}/vendor/katex/katex.min.js`);
+    assert.equal(katexBundle.status, 200);
+    assert.match(katexBundle.headers.get('content-type'), /javascript/);
+    const katexCss = await fetch(`${baseUrl}/vendor/katex/katex.min.css`);
+    assert.equal(katexCss.status, 200);
+    assert.match(katexCss.headers.get('content-type'), /text\/css/);
+    const katexFont = await fetch(`${baseUrl}/vendor/katex/fonts/KaTeX_Main-Regular.woff2`);
+    assert.equal(katexFont.status, 200);
 
     const trial = await jsonFetch(baseUrl, '/api/trial', { method: 'POST' });
     trialToken = trial.token;

@@ -148,7 +148,9 @@ const vendorFiles = new Map([
   ['/vendor/dompurify.js', path.join(__dirname, 'node_modules', 'dompurify', 'dist', 'purify.min.js')],
   ['/vendor/highlight.js', path.join(__dirname, 'node_modules', '@highlightjs', 'cdn-assets', 'highlight.min.js')],
   ['/vendor/highlight.css', path.join(__dirname, 'node_modules', '@highlightjs', 'cdn-assets', 'styles', 'atom-one-dark.min.css')],
-  ['/vendor/chart.js', path.join(__dirname, 'node_modules', 'chart.js', 'dist', 'chart.umd.min.js')]
+  ['/vendor/chart.js', path.join(__dirname, 'node_modules', 'chart.js', 'dist', 'chart.umd.min.js')],
+  ['/vendor/katex/katex.min.js', path.join(__dirname, 'node_modules', 'katex', 'dist', 'katex.min.js')],
+  ['/vendor/katex/katex.min.css', path.join(__dirname, 'node_modules', 'katex', 'dist', 'katex.min.css')]
 ]);
 for (const [route, file] of vendorFiles) {
   app.get(route, (req, res) => {
@@ -157,6 +159,10 @@ for (const [route, file] of vendorFiles) {
     res.sendFile(file);
   });
 }
+app.use('/vendor/katex/fonts', express.static(
+  path.join(__dirname, 'node_modules', 'katex', 'dist', 'fonts'),
+  { index: false, maxAge: isProduction ? '7d' : 0 }
+));
 for (const name of ['mermaid-policy', 'mermaid-renderer']) {
   app.get(`/js/${name}.js`, (req, res) => {
     res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');

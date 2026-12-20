@@ -736,6 +736,38 @@ body.report-open {
   text-align: left;
 }
 
+.report-qa-body .math-display {
+  margin: 1.5mm 0;
+  padding: 1.2mm 2mm;
+  background: var(--report-soft);
+  border: 0.25mm solid var(--report-line);
+  border-radius: 1.5mm;
+  color: var(--report-ink);
+  overflow-x: auto;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.report-qa-body .math-inline,
+.report-qa-body .katex {
+  color: var(--report-ink);
+}
+
+.report-qa-body .katex {
+  font-size: 1em;
+}
+
+.report-qa-body .math-error {
+  background: #fef2f2;
+  border: 0.25mm solid #fca5a5;
+  color: #991b1b;
+}
+
+.report-qa-body .math-error-badge {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
 @media (max-width: 840px) {
   .report-page {
     zoom: 0.75;
@@ -831,6 +863,10 @@ body.report-open {
      cannot push a page onto a second sheet. */
   .report-qa-shortened .report-qa-body {
     max-height: 200mm;
+    overflow: hidden;
+  }
+
+  .report-qa-body .math-display {
     overflow: hidden;
   }
 }
