@@ -2262,6 +2262,14 @@ homeHostBtn?.addEventListener('click', () => {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 });
 
+// The image may have finished loading before this deferred script runs.
+const surveySticker = document.querySelector('#home-survey-btn img');
+if (surveySticker) {
+  const useFallback = () => { surveySticker.src = '/assets/sidekicks/webp/256/boo.webp'; };
+  if (!surveySticker.complete) surveySticker.addEventListener('error', useFallback, { once: true });
+  else if (!surveySticker.naturalWidth) useFallback();
+}
+
 homeSurveyBtn?.addEventListener('click', () => {
   if (sessionCode) {
     showInstructorStudio(studioMode);

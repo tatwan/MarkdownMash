@@ -21,6 +21,9 @@ for (const id of [
   assert.match(adminHtml, new RegExp(`id=["']${id}["']`), `${id} must exist`);
 }
 
+// The page's Content Security Policy blocks inline event handlers.
+assert.doesNotMatch(adminHtml, /<[^>]+\son[a-z]+\s*=/i, 'keep event handlers in external scripts');
+
 // My library (v1.7.0)
 for (const id of [
   'home-library-btn',
