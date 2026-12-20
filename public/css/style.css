@@ -8508,4 +8508,245 @@ select:focus-visible {
 .case-study-content > :last-child { margin-bottom: 0; }
 .case-study-content pre { max-width: 100%; overflow-x: auto; white-space: pre; }
 .case-study-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; font-size: 0.8em; }
+.case-study-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.case-study-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.case-study-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.45);
+  transition: transform 0.16s ease, background-color 0.16s ease;
+}
+.case-study-dot.is-active {
+  background: var(--primary);
+  transform: scale(1.25);
+}
+@keyframes caseStudySlideNext {
+  from { opacity: 0.65; transform: translateX(10px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes caseStudySlidePrev {
+  from { opacity: 0.65; transform: translateX(-10px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.case-study-content.case-study-slide-next {
+  animation: caseStudySlideNext 160ms ease-out;
+}
+.case-study-content.case-study-slide-prev {
+  animation: caseStudySlidePrev 160ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .case-study-content.case-study-slide-next,
+  .case-study-content.case-study-slide-prev {
+    animation: none;
+  }
+  .case-study-dot {
+    transition: none;
+  }
+}
 .presenter-section .case-study { font-size: clamp(1rem, 1.5vw, 1.65rem); }
+
+/* ============================================
+   ANSWER EXPLANATIONS
+   ============================================ */
+.result-explanation {
+  margin-top: 1rem;
+  padding: 1rem 1.1rem;
+  border-radius: 14px;
+  border: 1px solid rgba(124, 92, 255, 0.35);
+  border-left: 4px solid var(--primary);
+  background: rgba(124, 92, 255, 0.12);
+  text-align: left;
+}
+.result-explanation-header {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 0.5rem;
+}
+.result-explanation-icon {
+  width: 1rem;
+  height: 1rem;
+  color: #c4b5fd;
+  flex: none;
+}
+.result-explanation-heading {
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #c4b5fd;
+}
+.result-explanation-body {
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.result-explanation-body > :first-child { margin-top: 0; }
+.result-explanation-body > :last-child { margin-bottom: 0; }
+.result-explanation-body pre {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.presenter-explanation {
+  width: 100%;
+  margin-top: 1.25rem;
+  padding: 1.15rem 1.45rem;
+  border-radius: 16px;
+  border: 1px solid rgba(124, 92, 255, 0.4);
+  border-left: 5px solid var(--primary);
+  background: rgba(15, 23, 42, 0.78);
+  text-align: left;
+  max-height: 30vh;
+  overflow-y: auto;
+}
+.presenter-explanation-header {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-bottom: 0.55rem;
+}
+.presenter-explanation-icon {
+  width: 1.15rem;
+  height: 1.15rem;
+  color: #a78bfa;
+  flex: none;
+}
+.presenter-explanation-heading {
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #c4b5fd;
+}
+.presenter-explanation-body {
+  font-size: clamp(1rem, 1.45vw, 1.35rem);
+  line-height: 1.5;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.presenter-explanation-body > :first-child { margin-top: 0; }
+.presenter-explanation-body > :last-child { margin-bottom: 0; }
+.presenter-explanation-body pre {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.host-explanation {
+  margin-top: 1rem;
+  padding: 0.9rem 1rem;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  border-left: 4px solid rgba(148, 163, 184, 0.6);
+  background: rgba(148, 163, 184, 0.08);
+  text-align: left;
+}
+.host-explanation.is-revealed {
+  border-color: rgba(124, 92, 255, 0.45);
+  border-left-color: var(--primary);
+  background: rgba(124, 92, 255, 0.12);
+}
+.host-explanation-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+.host-explanation-heading {
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.host-explanation.is-revealed .host-explanation-heading {
+  color: var(--primary);
+}
+.host-explanation-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: rgba(148, 163, 184, 0.2);
+  color: var(--text-muted);
+}
+.host-explanation.is-revealed .host-explanation-status {
+  background: rgba(124, 92, 255, 0.22);
+  color: var(--primary);
+}
+.host-explanation-body {
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.host-explanation-body > :first-child { margin-top: 0; }
+.host-explanation-body > :last-child { margin-bottom: 0; }
+
+.preview-explanation {
+  margin-top: 1rem;
+  border-radius: 12px;
+  border: 1px solid rgba(124, 92, 255, 0.35);
+  background: rgba(124, 92, 255, 0.1);
+  text-align: left;
+}
+.preview-explanation-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.65rem 0.9rem;
+  cursor: pointer;
+  list-style: none;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #e2e8f0;
+}
+.preview-explanation-summary::-webkit-details-marker { display: none; }
+.preview-explanation-summary::before {
+  content: '▸';
+  display: inline-block;
+  margin-right: 0.35rem;
+  transition: transform 0.15s ease;
+}
+.preview-explanation[open] .preview-explanation-summary::before {
+  transform: rotate(90deg);
+}
+.preview-explanation-title {
+  margin-right: auto;
+}
+.preview-explanation-badge {
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: rgba(124, 92, 255, 0.25);
+  color: #c4b5fd;
+}
+.preview-explanation-body {
+  padding: 0 0.9rem 0.85rem;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.preview-explanation-body > :first-child { margin-top: 0; }
+.preview-explanation-body > :last-child { margin-bottom: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .preview-explanation-summary::before { transition: none; }
+}

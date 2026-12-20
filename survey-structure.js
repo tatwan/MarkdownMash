@@ -32,14 +32,17 @@ function normalizeStoredSurvey(data) {
     sessionKind: 'survey',
     totalScore: 0,
     passingPercent: 0,
-    questions: data.questions.map((question, index) => ({
-      ...question,
-      index,
-      type: 'survey',
-      correctIndices: [],
-      gradedNumber: null,
-      sectionTitle: question.sectionTitle === undefined ? null : question.sectionTitle
-    }))
+    questions: data.questions.map((question, index) => {
+      const { explanation: _discardedExplanation, ...rest } = question;
+      return {
+        ...rest,
+        index,
+        type: 'survey',
+        correctIndices: [],
+        gradedNumber: null,
+        sectionTitle: question.sectionTitle === undefined ? null : question.sectionTitle
+      };
+    })
   };
 
   survey.steps = Array.isArray(data.steps) && data.steps.length > 0

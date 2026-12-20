@@ -54,6 +54,8 @@ const resultMovement = document.getElementById('result-movement');
 const resultResponseTotal = document.getElementById('result-response-total');
 const resultsDistribution = document.getElementById('results-distribution');
 const resultSidekick = document.getElementById('result-sidekick');
+const resultExplanation = document.getElementById('result-explanation');
+const resultExplanationBody = document.getElementById('result-explanation-body');
 const resultWaiting = document.getElementById('result-waiting');
 const surveyResponseSection = document.getElementById('survey-response-section');
 const surveyResponseTitle = document.getElementById('survey-response-title');
@@ -550,6 +552,10 @@ function initSocket() {
     }
 
     if (data.mode === 'survey') {
+      if (resultExplanation) {
+        resultExplanationBody.innerHTML = '';
+        resultExplanation.classList.add('hidden');
+      }
       const yourAnswerIdx = data.yourAnswer;
       if (yourAnswerIdx === undefined && !data.responseRecorded) {
         surveyResponseTitle.textContent = 'This question has closed.';
@@ -616,6 +622,17 @@ function initSocket() {
 
     correctAnswer.innerHTML = `${String.fromCharCode(65 + correctIdx)}. ${markdown.inline(currentQuestion.options[correctIdx])}`;
     document.querySelector('.result-detail-row.correct').style.display = isCorrect ? 'none' : 'flex';
+
+    if (resultExplanation && resultExplanationBody) {
+      const explanationText = typeof data.explanation === 'string' ? data.explanation.trim() : '';
+      if (explanationText) {
+        resultExplanationBody.innerHTML = markdown.block(explanationText);
+        resultExplanation.classList.remove('hidden');
+      } else {
+        resultExplanationBody.innerHTML = '';
+        resultExplanation.classList.add('hidden');
+      }
+    }
 
     // Show results chart
     showResultsChart(data);

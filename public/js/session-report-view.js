@@ -427,6 +427,19 @@
     return body;
   }
 
+  function questionExplanation(text) {
+    const box = el('div', 'report-qa-explanation');
+    box.appendChild(el('p', 'report-qa-explanation-label', 'Explanation'));
+    const body = el('div', 'report-qa-explanation-body');
+    if (window.MarkdownMashMarkdown) body.innerHTML = window.MarkdownMashMarkdown.block(text);
+    else {
+      body.classList.add('report-qa-plain');
+      body.textContent = text;
+    }
+    box.appendChild(body);
+    return box;
+  }
+
   function questionItems(report) {
     const items = [];
     let section = null;
@@ -439,6 +452,7 @@
       item.appendChild(el('span', question.graded ? 'report-qa-label' : 'report-qa-label report-qa-label-ungraded',
         question.label || 'Ungraded'));
       item.appendChild(questionBody(question.text));
+      if (question.explanation) item.appendChild(questionExplanation(question.explanation));
       items.push(item);
     });
     return items;
@@ -517,7 +531,11 @@
   function markShortened(item) {
     item.classList.add('report-qa-shortened');
     // Placed above the text, because the bottom of the item is what gets cut.
-    item.insertBefore(el('p', 'report-qa-note', 'This question is longer than a page, so its end is cut off.'), item.lastChild);
+    const body = item.querySelector('.report-qa-body');
+    item.insertBefore(
+      el('p', 'report-qa-note', 'This question is longer than a page, so its end is cut off.'),
+      body || item.lastChild
+    );
   }
 
   // Questions take up to three lines when the page has room for them, and one

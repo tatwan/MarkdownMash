@@ -4,6 +4,7 @@
 const DEFAULT_PAUSE_SECONDS = 8;
 const MIN_PAUSE_SECONDS = 3;
 const MAX_PAUSE_SECONDS = 30;
+const EXPLANATION_BONUS_SECONDS = 5;
 const ALL_ANSWERED_BEAT_MS = 2000;
 const SECTION_HOLD_MS = 5000;
 
@@ -59,8 +60,18 @@ function nextAutopilotStep(session, questionId, options = {}) {
     return { action: 'advance', delayMs: SECTION_HOLD_MS };
   }
 
-  // Sitting on results, or freshly started before the first question: advance.
-  if (session.quizState.showingResults || session.quizState.currentStepIndex < 0) {
+  // Sitting on results: advance after the configured pause (+ bonus when an
+  // explanation is shown, capped at MAX_PAUSE_SECONDS).
+  if (session.quizState.showingResults) {
+    const baseSeconds = normalizePauseSeconds(session?.quizState?.autopilotPauseSeconds);
+    const totalSeconds = options.hasExplanation
+      ? Math.min(MAX_PAUSE_SECONDS, baseSeconds + EXPLANATION_BONUS_SECONDS)
+      : baseSeconds;
+    return { action: 'advance', delayMs: totalSeconds * 1000 };
+  }
+
+  // Freshly started before the first question: advance without explanation bonus.
+  if (session.quizState.currentStepIndex < 0) {
     return { action: 'advance', delayMs: pauseMs(session) };
   }
 
@@ -76,6 +87,7 @@ module.exports = {
   DEFAULT_PAUSE_SECONDS,
   MIN_PAUSE_SECONDS,
   MAX_PAUSE_SECONDS,
+  EXPLANATION_BONUS_SECONDS,
   ALL_ANSWERED_BEAT_MS,
   SECTION_HOLD_MS,
   normalizePauseSeconds,

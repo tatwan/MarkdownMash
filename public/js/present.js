@@ -48,6 +48,8 @@ const finaleNextBtn = document.getElementById('finale-next-btn');
 const finaleProgress = document.getElementById('finale-progress');
 const allAnsweredBanner = document.getElementById('all-answered-banner');
 const presenterTimerRing = document.querySelector('.presenter-timer-ring');
+const presenterExplanation = document.getElementById('presenter-explanation');
+const presenterExplanationBody = document.getElementById('presenter-explanation-body');
 const presenterNextCountdown = document.getElementById('presenter-next-countdown');
 const presenterQnum = document.getElementById('presenter-qnum');
 const presenterQbadge = document.getElementById('presenter-qbadge');
@@ -280,6 +282,10 @@ function initSocket() {
     if (!currentQuestion && data.mode !== 'survey') return;
 
     if (data.mode === 'survey') {
+      if (presenterExplanation) {
+        presenterExplanationBody.innerHTML = '';
+        presenterExplanation.classList.add('hidden');
+      }
       surveyLockedCount.textContent = `${data.answered || 0} ${Number(data.answered) === 1 ? 'response' : 'responses'} recorded anonymously.`;
       surveyLockedProgress.textContent = `Question ${data.questionNumber || 1} of ${data.totalQuestions || 1}`;
       hideAllSections();
@@ -300,6 +306,19 @@ function initSocket() {
     renderAnswerDistribution(data);
     renderCorrectResponders(data.presentation?.correctParticipants || []);
     startHighlightRotation(data.presentation?.highlights || []);
+
+    if (presenterExplanation && presenterExplanationBody) {
+      const explanationText = typeof data.explanation === 'string'
+        ? data.explanation.trim()
+        : (typeof currentQuestion?.explanation === 'string' ? currentQuestion.explanation.trim() : '');
+      if (explanationText) {
+        presenterExplanationBody.innerHTML = markdown.block(explanationText);
+        presenterExplanation.classList.remove('hidden');
+      } else {
+        presenterExplanationBody.innerHTML = '';
+        presenterExplanation.classList.add('hidden');
+      }
+    }
 
     hideAllSections();
     resultsSection.classList.remove('hidden');

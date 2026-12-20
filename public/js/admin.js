@@ -1348,6 +1348,7 @@ function initSocket(code) {
     if (data.mode === 'survey') {
       answersReceived.textContent = data.answered || 0;
       updateResponseProgress(data.answered || 0, data.totalParticipants || 0);
+      renderHostExplanation(null, false, true);
     } else {
       answersReceived.textContent = data.stats?.totalAnswered || 0;
       updateResponseProgress(data.stats?.totalAnswered || 0, data.stats?.totalParticipants || 0);
@@ -1355,6 +1356,11 @@ function initSocket(code) {
       optionBtns.forEach((btn, i) => {
         if (data.correctIndices.includes(i)) btn.classList.add('correct');
       });
+      renderHostExplanation(
+        data.explanation ?? data.question?.explanation ?? currentQuestion?.explanation,
+        true,
+        false
+      );
     }
 
     startAutopilotCountdown(data.autopilotNextInMs);
@@ -1711,6 +1717,22 @@ function renderPreviewQuestionCard(q) {
     `;
     previewOptionsContainer.appendChild(div);
   });
+
+  const previewExplanation = document.getElementById('preview-explanation');
+  const previewExplanationBody = document.getElementById('preview-explanation-body');
+  if (previewExplanation && previewExplanationBody) {
+    previewExplanation.open = false;
+    const explanationText = !isSurveyPreview && typeof q.explanation === 'string'
+      ? q.explanation.trim()
+      : '';
+    if (explanationText) {
+      previewExplanationBody.innerHTML = markdown.block(explanationText);
+      previewExplanation.classList.remove('hidden');
+    } else {
+      previewExplanationBody.innerHTML = '';
+      previewExplanation.classList.add('hidden');
+    }
+  }
 }
 
 // parseQuizMarkdownLocal now lives in public/js/quiz-preview-parser.js
@@ -2063,6 +2085,25 @@ function showQuestion(data) {
     }
     optionsDisplay.appendChild(btn);
   });
+  renderHostExplanation(data.question?.explanation, false, data.mode === 'survey');
+}
+
+function renderHostExplanation(explanation, revealed, isSurvey) {
+  const hostExplanation = document.getElementById('host-explanation');
+  const hostExplanationStatus = document.getElementById('host-explanation-status');
+  const hostExplanationBody = document.getElementById('host-explanation-body');
+  if (!hostExplanation || !hostExplanationStatus || !hostExplanationBody) return;
+  const text = !isSurvey && typeof explanation === 'string' ? explanation.trim() : '';
+  if (!text) {
+    hostExplanationBody.innerHTML = '';
+    hostExplanation.classList.remove('is-revealed');
+    hostExplanation.classList.add('hidden');
+    return;
+  }
+  hostExplanationBody.innerHTML = markdown.block(text);
+  hostExplanationStatus.textContent = revealed ? 'Visible to room' : 'Hidden from room until close';
+  hostExplanation.classList.toggle('is-revealed', Boolean(revealed));
+  hostExplanation.classList.remove('hidden');
 }
 
 // Timer

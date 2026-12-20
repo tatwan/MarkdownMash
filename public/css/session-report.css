@@ -768,6 +768,93 @@ body.report-open {
   color: #991b1b;
 }
 
+.report-qa-explanation {
+  grid-column: 2;
+  margin-top: 1.8mm;
+  padding: 1.8mm 2.5mm;
+  border-left: 0.8mm solid #7c5cff;
+  border-radius: 0 1.5mm 1.5mm 0;
+  background: #f5f3ff;
+  min-width: 0;
+}
+
+.report-qa-explanation-label {
+  margin: 0 0 0.8mm !important;
+  color: #5b21b6;
+  font-size: 7pt;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.report-qa-explanation-body {
+  min-width: 0;
+  color: var(--report-ink);
+  font-size: 8.5pt;
+  overflow-wrap: anywhere;
+}
+
+.report-qa-explanation-body > * + * {
+  margin-top: 1.2mm;
+}
+
+.report-qa-explanation-body p,
+.report-qa-explanation-body ul,
+.report-qa-explanation-body ol,
+.report-qa-explanation-body blockquote {
+  margin-bottom: 0;
+}
+
+.report-qa-explanation-body ul,
+.report-qa-explanation-body ol {
+  padding-left: 4.5mm;
+}
+
+.report-qa-explanation-body pre {
+  margin: 1.2mm 0 0;
+  padding: 1.8mm 2.2mm;
+  border: 0.25mm solid var(--report-line);
+  border-radius: 1.5mm;
+  background: #fff !important;
+  white-space: pre-wrap;
+}
+
+.report-qa-explanation-body code,
+.report-qa-explanation-body pre code,
+.report-qa-explanation-body .hljs,
+.report-qa-explanation-body .hljs * {
+  padding: 0;
+  background: transparent !important;
+  color: var(--report-ink) !important;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 7.2pt;
+  font-style: normal !important;
+  font-weight: 400 !important;
+}
+
+.report-qa-explanation-body :not(pre) > code {
+  padding: 0 0.8mm;
+  border-radius: 0.8mm;
+  background: #ede9fe !important;
+}
+
+.report-qa-explanation-body .math-display {
+  margin: 1.2mm 0;
+  padding: 1mm 1.8mm;
+  background: #fff;
+  border: 0.25mm solid var(--report-line);
+  border-radius: 1.5mm;
+  color: var(--report-ink);
+  overflow-x: auto;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.report-qa-explanation-body .math-inline,
+.report-qa-explanation-body .katex {
+  color: var(--report-ink);
+}
+
 @media (max-width: 840px) {
   .report-page {
     zoom: 0.75;
@@ -866,7 +953,8 @@ body.report-open {
     overflow: hidden;
   }
 
-  .report-qa-body .math-display {
+  .report-qa-body .math-display,
+  .report-qa-explanation-body .math-display {
     overflow: hidden;
   }
 }

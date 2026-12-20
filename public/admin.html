@@ -344,6 +344,13 @@
                 </div>
                 <div class="progress-track" aria-hidden="true"><span id="answer-progress-bar"></span></div>
               </div>
+              <section id="host-explanation" class="host-explanation hidden" aria-labelledby="host-explanation-heading">
+                <div class="host-explanation-header">
+                  <span id="host-explanation-heading" class="host-explanation-heading">Answer explanation</span>
+                  <span id="host-explanation-status" class="host-explanation-status">Hidden from room until close</span>
+                </div>
+                <div id="host-explanation-body" class="host-explanation-body"></div>
+              </section>
             </section>
 
             <section id="results-section" class="card hidden">
@@ -914,6 +921,13 @@
                 <h1 class="player-question preview-question" id="preview-question-text">Question?</h1>
                 <div id="preview-question-text-references" class="case-study" hidden></div>
                 <div class="player-options preview-options" id="preview-options-container"></div>
+                <details id="preview-explanation" class="preview-explanation hidden">
+                  <summary class="preview-explanation-summary">
+                    <span class="preview-explanation-title">Answer explanation</span>
+                    <span class="preview-explanation-badge">Shown after close</span>
+                  </summary>
+                  <div id="preview-explanation-body" class="preview-explanation-body"></div>
+                </details>
               </div>
               <div id="preview-section-card" class="preview-section-card hidden">
                 <div class="section-intro-card">

@@ -2697,7 +2697,8 @@ app.get('/api/admin/analytics/session/:code', authorizeAdminSession, async (req,
       gradedNumber: quizQuestion.gradedNumber,
       type: quizQuestion.type,
       text: quizQuestion.text,
-      sectionTitle: quizQuestion.sectionTitle
+      sectionTitle: quizQuestion.sectionTitle,
+      explanation: quizQuestion.explanation || null
     })),
     questions,
     questionsByDifficulty,
@@ -2977,6 +2978,7 @@ function sendLiveSessionSnapshot(socket, session, sessionCode, audience = 'admin
       question,
       questionNumber: question.gradedNumber,
       correctIndices: question.correctIndices,
+      explanation: question.explanation || null,
       stats: calculateStats(session, question.id),
       presentation: session.lastQuestionPresentation,
       autopilotNextInMs: pendingAutopilotMs(session)
@@ -3232,6 +3234,7 @@ io.on('connection', (socket) => {
           questionId: question.id,
           question: getQuestionForParticipants(question, session.quiz),
           correctIndices: question.correctIndices,
+          explanation: question.explanation || null,
           stats: calculateStats(session, question.id),
           participantResults: {
             [participant.id]: {
@@ -3550,7 +3553,9 @@ function scheduleAutopilot(sessionCode, questionId) {
 
   const step = stepAt(session.quiz, session.quizState.currentStepIndex);
   const onSection = Boolean(step && step.kind === 'section');
-  const next = autopilot.nextAutopilotStep(session, questionId, { onSection });
+  const hasExplanation = !isSurveySession(session)
+    && Boolean(questionForStep(session.quiz, session.quizState.currentStepIndex)?.explanation);
+  const next = autopilot.nextAutopilotStep(session, questionId, { onSection, hasExplanation });
   if (!next) return;
 
   // Captured so a timer that survives a state change cannot fire into the
@@ -3905,6 +3910,7 @@ async function endCurrentQuestion(sessionCode) {
       io.to(participant.socketId).emit('question_ended', {
         questionId: question.id,
         correctIndices: question.correctIndices,
+        explanation: question.explanation || null,
         stats,
         participantResults: {
           [participant.id]: participantResult
@@ -3926,6 +3932,7 @@ async function endCurrentQuestion(sessionCode) {
     question,
     questionNumber: question.gradedNumber,
     correctIndices: question.correctIndices,
+    explanation: question.explanation || null,
     stats,
     presentation: session.lastQuestionPresentation,
     autopilotNextInMs: nextInMs
@@ -3935,6 +3942,7 @@ async function endCurrentQuestion(sessionCode) {
     question,
     questionNumber: question.gradedNumber,
     correctIndices: question.correctIndices,
+    explanation: question.explanation || null,
     stats,
     presentation: session.lastQuestionPresentation,
     autopilotNextInMs: nextInMs

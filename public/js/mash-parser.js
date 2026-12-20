@@ -36,10 +36,13 @@
     let sectionDefaultType = null;
     let currentCase = null;
     let currentPanel = null;
+    let currentExplanation = null;
+    let questionHasExplanation = false;
     let fence = null;
 
     function appendLiteral(line) {
-      if (currentPanel) currentPanel.text += '\n' + line;
+      if (currentExplanation !== null) currentExplanation.push(line);
+      else if (currentPanel) currentPanel.text += '\n' + line;
       else if (currentQuestion) currentQuestion.text += '\n' + line;
     }
 
@@ -50,6 +53,7 @@
       quiz.questions.push(currentQuestion);
       quiz.steps.push({ kind: 'question', questionIndex: currentQuestion.index });
       currentQuestion = null;
+      questionHasExplanation = false;
     }
 
     function flushPanel() {
@@ -75,6 +79,39 @@
         fence = { character: opening[1][0], length: opening[1].length };
         appendLiteral(line);
         continue;
+      }
+
+      if (currentExplanation !== null) {
+        if (trimmed === ':::') {
+          const body = currentExplanation.join('\n').trim();
+          if (!body) invalid(':::explanation cannot be empty.');
+          if (!survey) currentQuestion.explanation = body;
+          questionHasExplanation = true;
+          currentExplanation = null;
+          continue;
+        }
+        if (
+          trimmed.startsWith('## ')
+          || /^#\s*Section:\s*.+$/i.test(trimmed)
+          || /^:::case\b/.test(trimmed)
+        ) {
+          invalid('Close :::explanation with ::: (outside any code fence).');
+        }
+        if (/^:::explanation\b/.test(trimmed)) {
+          invalid('A question can have only one :::explanation block.');
+        }
+        appendLiteral(line);
+        continue;
+      }
+
+      if (trimmed === ':::explanation') {
+        if (!currentQuestion || currentCase) invalid('Place :::explanation inside a question.');
+        if (questionHasExplanation) invalid('A question can have only one :::explanation block.');
+        currentExplanation = [];
+        continue;
+      }
+      if (/^:::explanation\b/.test(trimmed)) {
+        invalid('Use :::explanation on its own line.');
       }
 
       const caseStart = trimmed.match(/^:::case\s+([a-z][a-z0-9-]*)\s*\|\s*(.+)$/);
@@ -139,7 +176,7 @@
           timeLimit: DEFAULT_TIME_LIMIT,
           type: survey ? 'survey' : normalizeType(sectionDefaultType),
           gradedNumber: null,
-          ...(survey ? { displayNumber: null } : {}),
+          ...(survey ? { displayNumber: null } : { explanation: null }),
           sectionTitle: currentSectionTitle
         };
         continue;
@@ -179,6 +216,7 @@
       appendLiteral(line);
     }
 
+    if (currentExplanation !== null) invalid('Close :::explanation with ::: (outside any code fence).');
     if (currentCase) invalid(`Close case "${currentCase.id}" with :::endcase (outside any code fence).`);
     flushQuestion();
     let gradedNumber = 0;

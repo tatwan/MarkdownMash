@@ -60,7 +60,10 @@
           label: graded ? `Q${q.gradedNumber ?? position + 1}` : null,
           graded,
           sectionTitle: q.sectionTitle ? cleanText(q.sectionTitle, TEXT_LIMIT) : null,
-          text: String(q.text ?? '').replace(/\r\n?/g, '\n').trim()
+          text: String(q.text ?? '').replace(/\r\n?/g, '\n').trim(),
+          explanation: typeof q.explanation === 'string' && q.explanation.trim()
+            ? q.explanation.replace(/\r\n?/g, '\n').trim()
+            : null
         };
       });
   }
@@ -111,7 +114,8 @@
       gradedNumber: q.gradedNumber,
       type: q.type,
       text: q.text,
-      sectionTitle: q.sectionTitle ?? null
+      sectionTitle: q.sectionTitle ?? null,
+      explanation: q.explanation ?? null
     }));
   }
 
