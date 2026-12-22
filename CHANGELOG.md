@@ -11,6 +11,7 @@ All notable changes to Markdown Mash are documented here.
 
 ### Fixed
 
+- On the projector, questions with code, a table, a picture or a case study keep their answers on screen. The timer moves to the top bar, long code and tall pictures are sized to fit, and short questions look as before.
 - On phones, the quiz editor no longer has a large empty space above **Starter templates**.
 - Session PDF report: questions in the results table take up to three lines when the page has room, and show their code, so questions that open with the same words can be told apart. Long section names and wrong answers wrap too.
 - Session PDF report: the title no longer sits against the date row, the pass mark line no longer covers a participant count, and the fullest reports no longer clip the header or touch the footer in the preview.

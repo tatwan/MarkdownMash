@@ -22,6 +22,7 @@ const totalParticipants = document.getElementById('total-participants');
 const timer = document.getElementById('timer');
 const timerProgress = document.getElementById('timer-progress');
 const questionText = document.getElementById('question-text');
+const questionReferences = document.getElementById('question-text-references');
 const optionsContainer = document.getElementById('options-container');
 const resultQNum = document.getElementById('result-q-num');
 const resultQuestionText = document.getElementById('result-question-text');
@@ -248,7 +249,8 @@ function initSocket() {
       totalQNum.textContent = data.totalQuestions;
     }
     questionText.innerHTML = markdown.block(data.question.text);
-    MarkdownMashReferences.render(document.getElementById('question-text-references'), data.question.caseStudy);
+    MarkdownMashReferences.render(questionReferences, data.question.caseStudy);
+    fitQuestionMaterial();
     answeredCount.textContent = '0';
     renderOptions(data.question.options);
     startTimer(data.timeRemaining);
@@ -371,6 +373,18 @@ function renderOptions(options) {
     `;
     optionsContainer.appendChild(item);
   });
+}
+
+// A question with something to read gets the timer in the top bar and code that
+// is sized by its number of lines, so the answers stay on the screen.
+const QUESTION_MATERIAL = 'pre, table, img, blockquote, ul, ol, .katex-display';
+
+function fitQuestionMaterial() {
+  const hasMaterial = Boolean(questionText.querySelector(QUESTION_MATERIAL)) || !questionReferences.hidden;
+  const codeLines = [...questionText.querySelectorAll('pre')]
+    .reduce((sum, block) => sum + block.textContent.trimEnd().split('\n').length, 0);
+  questionSection.classList.toggle('question-with-material', hasMaterial);
+  questionSection.style.setProperty('--code-lines', Math.max(1, codeLines));
 }
 
 function startTimer(seconds) {
