@@ -3914,6 +3914,9 @@ select:focus-visible {
 }
 
 .presenter-lobby-section {
+  /* The room's QR code: as large as the screen's height allows. */
+  --room-qr: clamp(210px, calc(88vh - 277px), min(42vw, 640px));
+  --join-card-side: clamp(18px, 2vw, 32px);
   min-height: calc(100vh - clamp(40px, 6vw, 80px));
   min-height: calc(100dvh - clamp(40px, 6vw, 80px));
   display: grid;
@@ -3947,7 +3950,7 @@ select:focus-visible {
 .presenter-lobby-grid {
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(330px, 0.65fr);
+  grid-template-columns: minmax(0, 1fr) calc(var(--room-qr) + 2 * var(--join-card-side) + 2px);
   gap: clamp(18px, 2.4vw, 32px);
 }
 
@@ -4008,6 +4011,7 @@ select:focus-visible {
   margin-top: clamp(12px, 1.8vh, 20px);
   color: var(--text-muted);
   font-size: clamp(1rem, 1.45vw, 1.25rem);
+  text-wrap: balance;
 }
 
 .presenter-code-panel {
@@ -4099,7 +4103,7 @@ select:focus-visible {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: clamp(24px, 3vw, 40px);
+  padding: 18px var(--join-card-side);
   color: #18203f;
   background: #f7f8ff;
   border-color: rgba(255, 255, 255, 0.68);
@@ -4110,7 +4114,7 @@ select:focus-visible {
   display: flex;
   align-items: center;
   gap: 0.9rem;
-  margin-bottom: clamp(14px, 2vh, 22px);
+  margin-bottom: clamp(12px, 1.9vh, 22px);
 }
 
 .presenter-join-icon {
@@ -4145,7 +4149,7 @@ select:focus-visible {
 }
 
 .presenter-qr-frame {
-  width: min(100%, clamp(190px, 19vw, 250px));
+  width: var(--room-qr);
   aspect-ratio: 1;
   display: grid;
   place-items: center;
@@ -4164,7 +4168,7 @@ select:focus-visible {
 }
 
 .presenter-join-help {
-  margin-top: clamp(12px, 1.8vh, 18px);
+  margin-top: clamp(10px, 1.4vh, 18px);
   color: #6b7491;
   font-size: clamp(0.85rem, 1.05vw, 0.98rem);
   text-align: center;
@@ -4272,14 +4276,16 @@ select:focus-visible {
 
   .presenter-join-card {
     display: grid;
-    grid-template-columns: minmax(160px, 220px) 1fr;
-    grid-template-rows: auto auto auto;
+    padding: clamp(24px, 3vw, 40px);
+    grid-template-columns: minmax(160px, 45%) 1fr;
+    grid-template-rows: 1fr auto 1fr;
     justify-items: start;
     column-gap: 1.5rem;
   }
 
   .presenter-join-heading {
     grid-column: 2;
+    align-self: end;
     margin: 0;
   }
 
@@ -4296,6 +4302,7 @@ select:focus-visible {
 
   .presenter-lobby-section .presenter-url {
     grid-column: 2;
+    align-self: start;
   }
 
   .presenter-lobby-footer {
@@ -4328,22 +4335,6 @@ select:focus-visible {
   .presenter-lobby-section .participant-counter {
     margin-top: 16px;
   }
-
-  .presenter-join-card {
-    padding: 22px 28px;
-  }
-
-  .presenter-join-heading {
-    margin-bottom: 12px;
-  }
-
-  .presenter-qr-frame {
-    width: min(100%, 210px);
-  }
-
-  .presenter-join-help {
-    margin-top: 10px;
-  }
 }
 
 @media (max-width: 620px) {
@@ -4375,10 +4366,15 @@ select:focus-visible {
 
   .presenter-join-heading {
     width: 100%;
+    margin-bottom: 1rem;
   }
 
   .presenter-join-help {
     text-align: center;
+  }
+
+  .presenter-lobby-section .presenter-url {
+    align-self: center;
   }
 }
 
@@ -6055,7 +6051,7 @@ select:focus-visible {
 
 .session-share-grid {
   display: grid;
-  grid-template-columns: 112px 1fr;
+  grid-template-columns: 144px 1fr;
   gap: 0.85rem;
 }
 
@@ -6070,8 +6066,8 @@ select:focus-visible {
 }
 
 .qr-wrap img {
-  width: 96px;
-  height: 96px;
+  width: 128px;
+  height: 128px;
   display: none;
   border-radius: 0.4rem;
 }
@@ -7638,8 +7634,13 @@ select:focus-visible {
   }
 
   .qr-wrap {
-    width: 130px;
+    width: 176px;
     margin: 0 auto;
+  }
+
+  .qr-wrap img {
+    width: 160px;
+    height: 160px;
   }
 
   .analytics-stats-grid,

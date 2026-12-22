@@ -9,8 +9,11 @@ All notable changes to Markdown Mash are documented here.
 - On phones, the live room's buttons (Start quiz, Next question, End question and the rest) stay in a bar at the bottom of the screen. Once the quiz starts, the question comes first, with the join code and participants below it.
 - On phones, **Preview questions** and the button that opens the room stay in the same bar in the quiz and survey editor, instead of far below the Markdown. A launch that fails shows its reason on screen.
 
+- The projector's lobby gives the room's QR code much more of the screen, and its line under the title now speaks to the people joining: "Join in with your phone or laptop. We start when everyone is in."
+
 ### Fixed
 
+- The room's QR code is dark on white, on the projector and on the host's page. It was violet on near-black, which some scanners refuse.
 - On the projector, questions with code, a table, a picture or a case study keep their answers on screen. The timer moves to the top bar, long code and tall pictures are sized to fit, and short questions look as before.
 - On phones, the quiz editor no longer has a large empty space above **Starter templates**.
 - Session PDF report: questions in the results table take up to three lines when the page has room, and show their code, so questions that open with the same words can be told apart. Long section names and wrong answers wrap too.

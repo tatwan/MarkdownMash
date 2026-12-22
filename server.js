@@ -6,7 +6,6 @@ const { Server } = require('socket.io');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
-const QRCode = require('qrcode');
 const bcrypt = require('bcrypt');
 const helmet = require('helmet');
 const jwt = require('jsonwebtoken');
@@ -52,6 +51,7 @@ const { decodeMarkdownPayload } = require('./markdown-transport');
 const { parseHistoryQuery, historyPagination } = require('./analytics-history');
 const { formatCsvTime, formatTagsCell, buildTopicCsvLines } = require('./csv-format');
 const { buildTopicResults } = require('./public/js/topic-results');
+const { roomQrCode } = require('./room-qr');
 const {
   validateSavedMashInput,
   canCreateAnother,
@@ -605,14 +605,7 @@ function calculateStats(session, questionId) {
 
 async function generateQRCode(url) {
   try {
-    return await QRCode.toDataURL(url, {
-      width: 300,
-      margin: 2,
-      color: {
-        dark: '#6366f1',
-        light: '#0f172a'
-      }
-    });
+    return await roomQrCode(url);
   } catch (err) {
     console.error('QR code generation error:', err);
     return null;
