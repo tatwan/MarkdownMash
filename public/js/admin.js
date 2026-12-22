@@ -325,6 +325,17 @@ function sendAutopilotSetting() {
   });
 }
 
+// On a phone the live buttons stay at the bottom of the screen, so a host can
+// press one from anywhere on the page. Bring the step it opened into view. When
+// Autopilot moves on by itself the page stays where the host left it.
+const phoneLiveLayout = window.matchMedia('(max-width: 780px), (max-width: 960px) and (max-height: 500px)');
+let liveStepPressed = false;
+
+function showPressedStep(panel) {
+  if (liveStepPressed && phoneLiveLayout.matches) panel.scrollIntoView({ block: 'start' });
+  liveStepPressed = false;
+}
+
 function setLobbyPanel(mode = 'ready') {
   const content = mode === 'complete'
     ? {
@@ -1286,6 +1297,7 @@ function initSocket(code) {
     endSessionBtn.classList.add('hidden');
     questionSection.classList.add('hidden');
     liveLobbyPanel.classList.remove('hidden');
+    showPressedStep(liveLobbyPanel);
   });
 
   socket.on('section_started', (data) => {
@@ -1302,6 +1314,7 @@ function initSocket(code) {
 
     nextBtn.classList.remove('hidden');
     endQuestionBtn.classList.add('hidden');
+    showPressedStep(liveSectionPanel);
 
     if (data.autopilotNextInMs) startAutopilotCountdown(data.autopilotNextInMs);
   });
@@ -1319,6 +1332,7 @@ function initSocket(code) {
     questionSection.classList.remove('hidden');
     liveLobbyPanel.classList.add('hidden');
     liveSectionPanel.classList.add('hidden');
+    showPressedStep(questionSection);
   });
 
   socket.on('answer_received', (data) => {
@@ -1389,6 +1403,7 @@ function initSocket(code) {
     showResultsBtn.classList.remove('hidden');
     showResultsBtn.textContent = data?.mode === 'survey' ? 'View survey summary' : 'Show final results';
     endSessionBtn.classList.remove('hidden');
+    showPressedStep(liveLobbyPanel);
   });
 
   socket.on('session_ended', (data) => {
@@ -1901,6 +1916,7 @@ cancelSessionBtn?.addEventListener('click', async () => {
 startBtn.addEventListener('click', () => {
   if (cancelSessionBtn) cancelSessionBtn.classList.add('hidden');
   if (socket && sessionCode) {
+    liveStepPressed = true;
     socket.emit('start_quiz', sessionCode);
   }
 });
@@ -1928,6 +1944,7 @@ autopilotPause.addEventListener('change', () => {
 // Next question
 nextBtn.addEventListener('click', () => {
   if (socket && sessionCode) {
+    liveStepPressed = true;
     socket.emit('next_question', sessionCode);
   }
   stopAutopilotCountdown();
@@ -2009,6 +2026,7 @@ showResultsBtn.addEventListener('click', async () => {
     resultsSection.classList.remove('hidden');
     showResultsBtn.classList.add('hidden');
     trialCompletionCta.classList.toggle('hidden', !isTrialMode());
+    if (phoneLiveLayout.matches) resultsSection.scrollIntoView({ block: 'start' });
   } catch (err) {
     console.error('Failed to load results', err);
     showNoticeModal(err.message || 'Results are unavailable.', 'Results Unavailable');
