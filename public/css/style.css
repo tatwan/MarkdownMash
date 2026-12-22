@@ -4792,6 +4792,7 @@ select:focus-visible {
 }
 
 .topbar-action {
+  position: relative;
   min-height: 40px;
   display: inline-flex;
   align-items: center;
@@ -7271,8 +7272,15 @@ select:focus-visible {
     display: none;
   }
 
+  /* Out of sight, but still the name a screen reader says. */
   .topbar-action span {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 
   .topbar-action {

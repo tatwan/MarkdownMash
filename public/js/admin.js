@@ -539,8 +539,7 @@ function showAuthenticatedWorkspace() {
   trialBanner.classList.toggle('hidden', !trialMode);
   trialCompletionCta.classList.add('hidden');
 
-  const logoutLabel = logoutBtn.querySelector('span');
-  if (logoutLabel) logoutLabel.textContent = trialMode ? 'Leave trial' : 'Logout';
+  labelLogout(trialMode);
   if (studioTitle && studioTitleLabel) {
     studioTitleLabel.textContent = trialMode ? 'Guest studio' : 'Host studio';
   }
@@ -550,6 +549,13 @@ function showAuthenticatedWorkspace() {
   } else {
     showInstructorHome();
   }
+}
+
+// The tooltip says the same as the word, which phones do not show.
+function labelLogout(trialMode) {
+  const label = trialMode ? 'Leave trial' : 'Logout';
+  logoutBtn.querySelector('span').textContent = label;
+  logoutBtn.title = label;
 }
 
 function configureInstructorWorkspace() {
