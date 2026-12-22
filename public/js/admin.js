@@ -331,6 +331,14 @@ function sendAutopilotSetting() {
 const phoneLiveLayout = window.matchMedia('(max-width: 780px), (max-width: 960px) and (max-height: 500px)');
 let liveStepPressed = false;
 
+// An on-screen keyboard shrinks what is visible, not the page. While it is up,
+// the editor's buttons go back into the page instead of over the text.
+function noteOnScreenKeyboard() {
+  const { height, scale } = window.visualViewport;
+  document.documentElement.classList.toggle('keyboard-open', document.documentElement.clientHeight - height * scale > 120);
+}
+window.visualViewport?.addEventListener('resize', noteOnScreenKeyboard);
+
 function showPressedStep(panel) {
   if (liveStepPressed && phoneLiveLayout.matches) panel.scrollIntoView({ block: 'start' });
   liveStepPressed = false;
@@ -1493,7 +1501,11 @@ function showSessionLostBanner(code) {
 uploadBtn.addEventListener('click', async () => {
   const markdown = quizMarkdown.value.trim();
   const courseName = courseNameInput.value.trim();
-  if (!markdown) return;
+  if (!markdown) {
+    // On a phone the button is on screen while the empty editor may not be.
+    if (phoneLiveLayout.matches) quizMarkdown.focus();
+    return;
+  }
 
   try {
     uploadBtn.disabled = true;
@@ -1543,6 +1555,7 @@ uploadBtn.addEventListener('click', async () => {
 
       // Show session info
       showSessionInfo(data.session);
+      if (phoneLiveLayout.matches) window.scrollTo(0, 0); // the button works from anywhere on the page
 
       // Initialize socket for this session
       initSocket(sessionCode);
@@ -1574,6 +1587,7 @@ uploadBtn.addEventListener('click', async () => {
     uploadStatus.classList.remove('hidden');
   } finally {
     uploadBtn.disabled = false;
+    if (phoneLiveLayout.matches && !sessionCode) uploadStatus.scrollIntoView({ block: 'nearest' });
   }
 });
 

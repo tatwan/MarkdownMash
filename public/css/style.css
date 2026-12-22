@@ -5565,6 +5565,11 @@ select:focus-visible {
   justify-content: flex-end;
 }
 
+/* Preview and launch: on a phone they are a bar at the bottom of the screen. */
+.builder-launch {
+  display: contents;
+}
+
 .btn-preview {
   color: #c9f5ff;
   background:
@@ -7453,7 +7458,7 @@ select:focus-visible {
   }
 }
 
-/* A phone hosting a live room, upright or on its side. admin.js uses the same query. */
+/* A phone in the editor or hosting a live room, upright or on its side. admin.js uses the same query. */
 @media (max-width: 780px), (max-width: 960px) and (max-height: 500px) {
   /* Once the quiz has started, it comes before the join code. */
   .live-workspace:has(#start-btn.hidden) .live-side-column {
@@ -7475,7 +7480,10 @@ select:focus-visible {
     justify-content: center;
   }
 
+  .builder-launch,
   .control-dock .quiz-controls {
+    display: flex;
+    gap: 0.75rem;
     position: fixed;
     right: 0;
     bottom: 0;
@@ -7487,6 +7495,7 @@ select:focus-visible {
     border-top: 1px solid rgba(149, 163, 219, 0.25);
   }
 
+  .builder-launch .btn,
   .control-dock .quiz-controls .btn {
     flex: 1 1 0;
     min-width: 0;
@@ -7494,6 +7503,7 @@ select:focus-visible {
     padding-inline: 0.8rem;
   }
 
+  .builder-launch .btn-primary,
   .control-dock .quiz-controls .btn-success,
   .control-dock .quiz-controls .btn-primary {
     flex-grow: 1.7;
@@ -7505,16 +7515,55 @@ select:focus-visible {
   }
 
   /* Room for the bar: at the end of the page, and around whatever has focus. */
+  #upload-section,
   .live-workspace {
     padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
   }
 
+  html:has(#upload-section:not(.hidden)),
   html:has(.live-workspace:not(.hidden)) {
     scroll-padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
   }
 
   .live-main-column > .card {
     scroll-margin-top: 5.5rem;
+  }
+
+  /* The words need the room that the icons would take. */
+  .builder-launch .btn {
+    min-width: min-content;
+    padding-inline: 0.5rem;
+    font-size: 0.95rem;
+    line-height: 1.2;
+  }
+
+  .builder-launch .btn-icon {
+    display: none;
+  }
+
+  .builder-actions {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+
+  /* While someone types, the on-screen keyboard has the bottom of the screen. */
+  html.keyboard-open .builder-launch {
+    position: static;
+    flex: 1 1 100%;
+    padding: 0;
+    background: none;
+    border-top: 0;
+  }
+}
+
+/* A very low screen, such as 400% zoom, keeps its height for the text. */
+@media (max-height: 300px) {
+  .builder-launch {
+    position: static;
+    flex: 1 1 100%;
+    padding: 0;
+    background: none;
+    border-top: 0;
   }
 }
 
@@ -7537,15 +7586,6 @@ select:focus-visible {
   .app-topbar .brand-mark {
     width: 2.15rem;
     height: 2.15rem;
-  }
-
-  .builder-actions {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .builder-actions .btn {
-    padding-inline: 0.9rem;
   }
 
   .preview-modal {

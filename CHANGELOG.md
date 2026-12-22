@@ -7,6 +7,7 @@ All notable changes to Markdown Mash are documented here.
 ### Changed
 
 - On phones, the live room's buttons (Start quiz, Next question, End question and the rest) stay in a bar at the bottom of the screen. Once the quiz starts, the question comes first, with the join code and participants below it.
+- On phones, **Preview questions** and the button that opens the room stay in the same bar in the quiz and survey editor, instead of far below the Markdown. A launch that fails shows its reason on screen.
 
 ### Fixed
 
