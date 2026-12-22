@@ -13,6 +13,7 @@ All notable changes to Markdown Mash are documented here.
 
 ### Fixed
 
+- On small laptops and tablets, the live room's buttons (Start quiz, Next question, End session and the rest) stay inside their card. When they do not fit beside the switches, they take the next line.
 - On phones, the icons in the host's top bar (Home, Analytics, Settings, Logout) have names that screen readers say. In a guest trial the last one is "Leave trial", in its tooltip too.
 - The host's page says "1 question" for a room with one question.
 - The room's QR code is dark on white, on the projector and on the host's page. It was violet on near-black, which some scanners refuse.
