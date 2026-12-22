@@ -14,6 +14,7 @@ All notable changes to Markdown Mash are documented here.
 ### Fixed
 
 - On phones, the icons in the host's top bar (Home, Analytics, Settings, Logout) have names that screen readers say. In a guest trial the last one is "Leave trial", in its tooltip too.
+- The host's page says "1 question" for a room with one question.
 - The room's QR code is dark on white, on the projector and on the host's page. It was violet on near-black, which some scanners refuse.
 - On the projector, questions with code, a table, a picture or a case study keep their answers on screen. The timer moves to the top bar, long code and tall pictures are sized to fit, and short questions look as before.
 - On phones, the quiz editor no longer has a large empty space above **Starter templates**.

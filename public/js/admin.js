@@ -156,6 +156,7 @@ let previewCurrentQuestionIndex = 0;
 const sessionInfoSection = document.getElementById('session-info-section');
 const quizTitle = document.getElementById('quiz-title');
 const questionCount = document.getElementById('question-count');
+const questionCountNoun = document.getElementById('question-count-noun');
 const quizStatus = document.getElementById('quiz-status');
 const sessionCodeEl = document.getElementById('session-code');
 const joinUrlLink = document.getElementById('join-url-link');
@@ -1791,10 +1792,15 @@ function renderPreviewQuestionCard(q) {
 // test-preview-parser-drift.js, which guards it against diverging from the
 // server's parser in quiz-structure.js.
 
+function showQuestionCount(count) {
+  questionCount.textContent = count;
+  questionCountNoun.textContent = count === 1 ? 'question' : 'questions';
+}
+
 // Show session info after creation
 function showSessionInfo(session) {
   quizTitle.textContent = session.quiz.title || 'Untitled Quiz';
-  questionCount.textContent = session.quiz.questions.length;
+  showQuestionCount(session.quiz.questions.length);
   totalQNum.textContent = session.quiz.questions.length;
 
   sessionCodeEl.textContent = session.code;

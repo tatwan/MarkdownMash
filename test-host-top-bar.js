@@ -45,4 +45,14 @@ assert.deepEqual([label.textContent, logoutBtn.title], ['Leave trial', 'Leave tr
 labelLogout(false);
 assert.deepEqual([label.textContent, logoutBtn.title], ['Logout', 'Logout']);
 
+// "1 question", "2 questions" beside the room's title.
+const questionCount = {};
+const questionCountNoun = {};
+const showQuestionCount = run('showQuestionCount', { questionCount, questionCountNoun });
+for (const [count, noun] of [[0, 'questions'], [1, 'question'], [2, 'questions']]) {
+  showQuestionCount(count);
+  assert.deepEqual([questionCount.textContent, questionCountNoun.textContent], [count, noun]);
+}
+assert.match(adminHtml, /<span id="question-count">0<\/span> <span id="question-count-noun">questions<\/span>/);
+
 console.log('Host top bar tests passed');
