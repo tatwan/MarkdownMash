@@ -20,7 +20,10 @@ const luminance = rgb => rgb
   assert.match(dataUrl, /^data:image\/png;base64,/);
   const png = PNG.sync.read(Buffer.from(dataUrl.split(',')[1], 'base64'));
   const { modules } = QRCode.create(url);
-  const pixel = (x, y) => [...png.data.subarray((y * png.width + x) * 4, (y * png.width + x) * 4 + 3)];
+  const pixel = (x, y) => {
+    const at = (Math.floor(y) * png.width + Math.floor(x)) * 4;
+    return [...png.data.subarray(at, at + 3)];
+  };
 
   // Whole pixels for each square, enough for a large projector.
   const edge = 2;
@@ -42,6 +45,13 @@ const luminance = rgb => rgb
     }
   }
   assert.ok(darkest < 1);
+
+  // The address comes from the request, so a long one must not make a huge picture.
+  for (const length of [60, 300, 2200]) {
+    const long = await roomQrCode(`https://${'a'.repeat(length)}.example.com/play.html?session=ABC234`);
+    const { width } = PNG.sync.read(Buffer.from(long.split(',')[1], 'base64'));
+    assert.ok(width <= 800, `an address of ${length} letters makes a picture ${width}px wide`);
+  }
 
   // Every room code comes from this one place.
   const server = read('server.js');
